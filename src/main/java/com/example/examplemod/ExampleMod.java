@@ -2,6 +2,9 @@ package com.example.examplemod;
 
 import org.slf4j.Logger;
 
+import com.example.examplemod.common.definitions.AEQCreativeTabs;
+import com.example.examplemod.common.definitions.AEQItems;
+import com.example.examplemod.common.definitions.AEQParts;
 import com.example.examplemod.common.definitions.CreateTabDefinition;
 import com.example.examplemod.common.definitions.ItemDefinition;
 import com.mojang.logging.LogUtils;
@@ -96,7 +99,11 @@ public class ExampleMod {
         // ITEMS.register(modEventBus);
         // // Register the Deferred Register to the mod event bus so tabs get registered
         // CREATIVE_MODE_TABS.register(modEventBus);
+        AEQItems.initialize(modEventBus);
+        AEQParts.initialize(modEventBus);
         ItemDefinition.initialize(modEventBus);
+
+        AEQCreativeTabs.initialize(modEventBus);
         CreateTabDefinition.initialize(modEventBus);
 
 

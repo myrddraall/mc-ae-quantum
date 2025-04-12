@@ -3,8 +3,11 @@ package com.example.examplemod.common.definitions;
 import java.util.List;
 
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 public class AEQCreativeTabs {
+    public static void initialize(IEventBus modEventBus) {}
+    
     public static final CreateTabDefinition AEQ_TAB = CreateTabDefinition.createCreativeTabDefinition(
             "aeq_tab",
             builder -> {

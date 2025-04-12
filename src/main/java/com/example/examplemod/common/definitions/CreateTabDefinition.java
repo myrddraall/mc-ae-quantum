@@ -5,7 +5,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
+import org.slf4j.Logger;
+
 import com.example.examplemod.ExampleMod;
+import com.mojang.logging.LogUtils;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTab;
@@ -15,6 +18,8 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
 public class CreateTabDefinition {
+    protected static final Logger logger = LogUtils.getLogger();
+
     private static final DeferredRegister<CreativeModeTab> _tabRegistry = DeferredRegister
             .create(Registries.CREATIVE_MODE_TAB, ExampleMod.MODID);
 
@@ -54,6 +59,7 @@ public class CreateTabDefinition {
         });
         _tab = builder.build();
         _tabRegistration = _tabRegistry.register(id, () -> _tab);
+        logger.info("Regisered new createive tab {}", id);
     }
 
     public String getId() {

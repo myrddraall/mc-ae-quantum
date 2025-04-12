@@ -1,5 +1,7 @@
 package com.example.examplemod.common.definitions;
 
-public class AEQItems {
+import net.minecraftforge.eventbus.api.IEventBus;
 
+public class AEQItems {
+    public static void initialize(IEventBus modEventBus) {}
 }

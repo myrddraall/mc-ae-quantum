@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+
 import com.example.examplemod.ExampleMod;
+import com.mojang.logging.LogUtils;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +22,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 public class ItemDefinition<TItem extends Item> implements ItemLike {
-
+    protected static final Logger logger = LogUtils.getLogger();
     protected static class ItemSupplier<TItem extends Item> implements Supplier<TItem> {
         private TItem item;
 
@@ -48,7 +51,7 @@ public class ItemDefinition<TItem extends Item> implements ItemLike {
         return createItemDefinition(id, name, factory, List.of());
     }
 
-     public static void initialize(IEventBus modEventBus) {
+    public static void initialize(IEventBus modEventBus) {
         _itemRegistry.register(modEventBus);
     }
 
@@ -67,9 +70,10 @@ public class ItemDefinition<TItem extends Item> implements ItemLike {
         _id = new ResourceLocation(ExampleMod.MODID, id);
         _englishName = englishName;
         _item = factory.apply(new Item.Properties());
-        _itemRegistry.register(englishName, new ItemSupplier<TItem>(_item));
+        _itemRegistry.register(id, new ItemSupplier<TItem>(_item));
         _createiveTabs.addAll(creativeTabs);
         _items.add(this);
+        logger.info("Regisered new item {}", englishName);
     }
 
     public ResourceLocation getId() {

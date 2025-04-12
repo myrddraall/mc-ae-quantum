@@ -38,6 +38,7 @@ public class PartItemDefinition<TPart extends IPart> extends ItemDefinition<Part
             List<ResourceKey<CreativeModeTab>> creativeTabs) {
         super(id, englishName, factory, creativeTabs);
         PartModels.registerModels(PartModelsHelper.createModels(partClass));
+        
     }
 
 }
