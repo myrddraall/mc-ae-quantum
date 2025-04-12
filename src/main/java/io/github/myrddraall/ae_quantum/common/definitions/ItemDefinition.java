@@ -8,9 +8,9 @@ import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 
-import io.github.myrddraall.ae_quantum.ExampleMod;
 import com.mojang.logging.LogUtils;
 
+import io.github.myrddraall.ae_quantum.ExampleMod;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
@@ -20,21 +20,10 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
-public class ItemDefinition<TItem extends Item> implements ItemLike {
+public class ItemDefinition<TItem extends Item> implements ItemLike, Supplier<TItem> {
     protected static final Logger logger = LogUtils.getLogger();
-    protected static class ItemSupplier<TItem extends Item> implements Supplier<TItem> {
-        private TItem item;
-
-        @Override
-        public TItem get() {
-            return item;
-        }
-
-        public ItemSupplier(TItem item) {
-            this.item = item;
-        }
-    }
 
     private static final List<ItemDefinition<?>> _items = new ArrayList<>();
 
@@ -45,33 +34,26 @@ public class ItemDefinition<TItem extends Item> implements ItemLike {
     private static final DeferredRegister<Item> _itemRegistry = DeferredRegister.create(ForgeRegistries.ITEMS,
             ExampleMod.MODID);
 
-    public static <TItem extends Item> ItemDefinition<TItem> createItemDefinition(String id, String name,
-            Function<Item.Properties, TItem> factory) {
-
-        return createItemDefinition(id, name, factory, List.of());
-    }
-
     public static void initialize(IEventBus modEventBus) {
         _itemRegistry.register(modEventBus);
     }
 
     public static <TItem extends Item> ItemDefinition<TItem> createItemDefinition(String id, String name,
-            Function<Item.Properties, TItem> factory, List<ResourceKey<CreativeModeTab>> tabs) {
-        return new ItemDefinition<TItem>(id, name, factory, tabs);
+            Function<Item.Properties, TItem> factory) {
+        return new ItemDefinition<TItem>(id, name, factory);
     }
 
     private final ResourceLocation _id;
     private final String _englishName;
     private final TItem _item;
+    private final RegistryObject<TItem> _registeredItem;
     private final List<ResourceKey<CreativeModeTab>> _createiveTabs = new ArrayList<>();
 
-    protected ItemDefinition(String id, String englishName, Function<Item.Properties, TItem> factory,
-            List<ResourceKey<CreativeModeTab>> creativeTabs) {
+    protected ItemDefinition(String id, String englishName, Function<Item.Properties, TItem> factory) {
         _id = new ResourceLocation(ExampleMod.MODID, id);
         _englishName = englishName;
         _item = factory.apply(new Item.Properties());
-        _itemRegistry.register(id, new ItemSupplier<TItem>(_item));
-        _createiveTabs.addAll(creativeTabs);
+        _registeredItem = _itemRegistry.register(id, this);
         _items.add(this);
         logger.info("Regisered new item {}", englishName);
     }
@@ -88,6 +70,15 @@ public class ItemDefinition<TItem extends Item> implements ItemLike {
         return Collections.unmodifiableList(_createiveTabs);
     }
 
+    public RegistryObject<TItem> getRegistryObject() {
+        return _registeredItem;
+    }
+
+    @Override
+    public TItem get() {
+        return _item;
+    }
+
     @Override
     public Item asItem() {
         return _item;
@@ -100,4 +91,5 @@ public class ItemDefinition<TItem extends Item> implements ItemLike {
     public ItemStack stack(int count) {
         return new ItemStack(_item, count);
     }
+
 }
