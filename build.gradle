@@ -149,8 +149,13 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 
-    modCompileOnly "appeng:appliedenergistics2-forge:${ae2_version}:api"
+    modCompileOnly "appeng:appliedenergistics2-forge:${ae2_version}"
     modLocalRuntime "appeng:appliedenergistics2-forge:${ae2_version}"
+
+    // modImplementation files("./libs/appliedenergistics2-19.2.8.jar")
+    // modImplementation files("libs/appliedenergistics2-19.2.8.jar")
+
+    // modRuntimeOnly files("libs/appliedenergistics2-19.2.8.jar")
 
 }
 
