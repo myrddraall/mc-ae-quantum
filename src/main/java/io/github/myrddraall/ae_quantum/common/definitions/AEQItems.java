@@ -1,4 +1,4 @@
-package com.example.examplemod.common.definitions;
+package io.github.myrddraall.ae_quantum.common.definitions;
 
 import net.minecraftforge.eventbus.api.IEventBus;
 

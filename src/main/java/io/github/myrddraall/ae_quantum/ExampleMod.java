@@ -1,12 +1,12 @@
-package com.example.examplemod;
+package io.github.myrddraall.ae_quantum;
 
 import org.slf4j.Logger;
 
-import com.example.examplemod.common.definitions.AEQCreativeTabs;
-import com.example.examplemod.common.definitions.AEQItems;
-import com.example.examplemod.common.definitions.AEQParts;
-import com.example.examplemod.common.definitions.CreateTabDefinition;
-import com.example.examplemod.common.definitions.ItemDefinition;
+import io.github.myrddraall.ae_quantum.common.definitions.AEQCreativeTabs;
+import io.github.myrddraall.ae_quantum.common.definitions.AEQItems;
+import io.github.myrddraall.ae_quantum.common.definitions.AEQParts;
+import io.github.myrddraall.ae_quantum.common.definitions.CreateTabDefinition;
+import io.github.myrddraall.ae_quantum.common.definitions.ItemDefinition;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.client.Minecraft;
@@ -42,6 +42,7 @@ public class ExampleMod {
     // DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
     // // Create a Deferred Register to hold Items which will all be registered
     // under
+ 
     // // the "examplemod" namespace
     // public static final DeferredRegister<Item> ITEMS =
     // DeferredRegister.create(ForgeRegistries.ITEMS, MODID);

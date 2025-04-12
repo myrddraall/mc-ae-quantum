@@ -1,6 +1,6 @@
-package com.example.examplemod.common.definitions;
+package io.github.myrddraall.ae_quantum.common.definitions;
 
-import com.example.examplemod.parts.TestPart;
+import io.github.myrddraall.ae_quantum.parts.TestPart;
 
 import net.minecraftforge.eventbus.api.IEventBus;
 

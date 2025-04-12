@@ -1,4 +1,4 @@
-package com.example.examplemod.common.definitions;
+package io.github.myrddraall.ae_quantum.common.definitions;
 
 import java.util.List;
 import java.util.function.Function;
@@ -42,3 +42,4 @@ public class PartItemDefinition<TPart extends IPart> extends ItemDefinition<Part
     }
 
 }
+//myrddraall.github.io

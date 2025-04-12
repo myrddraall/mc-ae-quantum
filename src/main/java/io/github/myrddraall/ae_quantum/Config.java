@@ -1,4 +1,4 @@
-package com.example.examplemod;
+package io.github.myrddraall.ae_quantum;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;

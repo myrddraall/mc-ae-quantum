@@ -1,4 +1,4 @@
-package com.example.examplemod.common.definitions;
+package io.github.myrddraall.ae_quantum.common.definitions;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 
-import com.example.examplemod.ExampleMod;
+import io.github.myrddraall.ae_quantum.ExampleMod;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.resources.ResourceKey;
