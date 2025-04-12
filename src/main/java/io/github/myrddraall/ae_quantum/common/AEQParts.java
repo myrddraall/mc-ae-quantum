@@ -1,7 +1,7 @@
-package io.github.myrddraall.ae_quantum.common.definitions;
+package io.github.myrddraall.ae_quantum.common;
 
-import io.github.myrddraall.ae_quantum.parts.TestPart;
-
+import io.github.myrddraall.ae_quantum.common.definitions.AE2PartDefinition;
+import io.github.myrddraall.ae_quantum.common.parts.TestPart;
 import net.minecraftforge.eventbus.api.IEventBus;
 
 public class AEQParts {

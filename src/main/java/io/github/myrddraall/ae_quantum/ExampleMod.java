@@ -2,9 +2,9 @@ package io.github.myrddraall.ae_quantum;
 
 import org.slf4j.Logger;
 
-import io.github.myrddraall.ae_quantum.common.definitions.AEQCreativeTabs;
-import io.github.myrddraall.ae_quantum.common.definitions.AEQItems;
-import io.github.myrddraall.ae_quantum.common.definitions.AEQParts;
+import io.github.myrddraall.ae_quantum.common.AEQCreativeTabs;
+import io.github.myrddraall.ae_quantum.common.AEQItems;
+import io.github.myrddraall.ae_quantum.common.AEQParts;
 import io.github.myrddraall.ae_quantum.common.definitions.CreateTabDefinition;
 import io.github.myrddraall.ae_quantum.common.definitions.ItemDefinition;
 import com.mojang.logging.LogUtils;

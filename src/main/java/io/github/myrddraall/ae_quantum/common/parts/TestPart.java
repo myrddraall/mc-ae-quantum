@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.parts;
+package io.github.myrddraall.ae_quantum.common.parts;
 
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.ticking.IGridTickable;

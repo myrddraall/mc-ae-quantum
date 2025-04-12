@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.definitions;
+package io.github.myrddraall.ae_quantum.common;
 
 import net.minecraftforge.eventbus.api.IEventBus;
 

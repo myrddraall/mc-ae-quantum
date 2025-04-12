@@ -1,7 +1,8 @@
-package io.github.myrddraall.ae_quantum.common.definitions;
+package io.github.myrddraall.ae_quantum.common;
 
 import java.util.List;
 
+import io.github.myrddraall.ae_quantum.common.definitions.CreateTabDefinition;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.eventbus.api.IEventBus;
 
