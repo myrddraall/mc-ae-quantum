@@ -7,7 +7,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 public class AEQParts {
     public static void initialize(IEventBus modEventBus) {}
 
-    public static final PartItemDefinition<TestPart> TEST_PART = PartItemDefinition.createPartDefinition(
+    public static final AE2PartDefinition<TestPart> TEST_PART = AE2PartDefinition.createPartDefinition(
             "test_part",
             "Test Part",
             TestPart.class,
