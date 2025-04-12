@@ -19,6 +19,14 @@ group = mod_group_id
 
 repositories {
     mavenLocal()
+    maven {
+        name "Modmaven"
+        url "https://modmaven.dev/"
+        // For Gradle 5.1 and above, limit it to just AE2
+        content {
+            includeGroup("appeng")
+        }
+    }
 }
 
 base {
@@ -140,6 +148,10 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+
+    modCompileOnly "appeng:appliedenergistics2-forge:${ae2_version}:api"
+    modLocalRuntime "appeng:appliedenergistics2-forge:${ae2_version}"
+
 }
 
 // Uncomment the lines below if you wish to configure mixin. The mixin file should be named modid.mixins.json.
