@@ -1,6 +1,5 @@
 package io.github.myrddraall.ae_quantum.common.definitions;
 
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;

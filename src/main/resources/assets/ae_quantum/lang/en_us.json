@@ -1,5 +1,6 @@
 {
   "itemGroup.ae_quantum": "Example Mod Tab",
   "block.ae_quantum.example_block": "Example Block",
-  "item.ae_quantum.example_item": "Example Item"
+  "item.ae_quantum.test_part": "Example Item",
+  "gui.ae_quantum.test_part": "A Example Item"
 }

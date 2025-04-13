@@ -9,7 +9,11 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import appeng.api.config.Actionable;
+import appeng.api.config.FuzzyMode;
 import appeng.api.config.PowerMultiplier;
+import appeng.api.config.RedstoneMode;
+import appeng.api.config.Setting;
+import appeng.api.config.Settings;
 import appeng.api.networking.GridFlags;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.IGridNodeListener;
@@ -21,15 +25,16 @@ import appeng.api.parts.IPartCollisionHelper;
 import appeng.api.parts.IPartItem;
 import appeng.api.parts.IPartModel;
 import appeng.api.util.AECableType;
+import appeng.api.util.IConfigManager;
 import appeng.core.AppEng;
 import appeng.core.settings.TickRates;
 import appeng.items.parts.PartModels;
 import appeng.me.helpers.MachineSource;
 import appeng.menu.MenuOpener;
-import appeng.menu.implementations.StorageBusMenu;
 import appeng.menu.locator.MenuLocators;
 import appeng.parts.PartModel;
 import appeng.parts.automation.UpgradeablePart;
+import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -47,6 +52,7 @@ public class TestPart extends UpgradeablePart implements IGridTickable
 
     private final IActionSource actionSource = new MachineSource(this);
     private final TickRates _tickRates = TickRates.AnnihilationPlane;
+
     private boolean _isGridOnline = false;
     private boolean _isGidActive = false;
     private boolean _isGidPowered = false;
@@ -61,7 +67,64 @@ public class TestPart extends UpgradeablePart implements IGridTickable
         getMainNode().setFlags(GridFlags.REQUIRE_CHANNEL);
         getMainNode().setIdlePowerUsage(1.0);
 
+        this.getConfigManager().registerSetting(Settings.REDSTONE_CONTROLLED, RedstoneMode.IGNORE);
+        this.getConfigManager().registerSetting(Settings.FUZZY_MODE, FuzzyMode.IGNORE_ALL);
+
     }
+
+    @Override
+    protected void onSettingChanged(IConfigManager manager, Setting<?> setting) {
+        super.onSettingChanged(manager, setting);
+
+        updateRedstoneState();
+
+        // // Ensure we have an up-to-date last redstone state when pulse mode is activated
+        // // to
+        // // correctly detect subsequent pulses
+        // if (isInPulseMode()) {
+        //     this.lastRedstone = getHost().hasRedstone();
+        // }
+    }
+
+    @Override
+    public RedstoneMode getRSMode() {
+        return this.getConfigManager().getSetting(Settings.REDSTONE_CONTROLLED);
+    }
+
+    @Override
+    public void upgradesChanged() {
+        this.updateState();
+    }
+
+    private void updateState() {
+
+        updateRedstoneState();
+    }
+
+    private void updateRedstoneState() {
+        // Clear the pending pulse flag if the upgrade is removed or the config is
+        // toggled off
+        // if (!this.isInPulseMode()) {
+        // this.pendingPulse = false;
+        // }
+
+        getMainNode().ifPresent((grid, node) -> {
+            if (!this.isSleeping()) {
+                grid.getTickManager().wakeDevice(node);
+            } else {
+                grid.getTickManager().sleepDevice(node);
+            }
+        });
+    }
+
+    
+
+    // @Override
+    // protected void registerSettings(IConfigManagerBuilder builder) {
+    // super.registerSettings(builder);
+    // builder.registerSetting(Settings.REDSTONE_CONTROLLED, RedstoneMode.IGNORE);
+    // builder.registerSetting(Settings.FUZZY_MODE, FuzzyMode.IGNORE_ALL);
+    // }
 
     @Override
     protected final void onMainNodeStateChanged(IGridNodeListener.State reason) {
@@ -126,15 +189,20 @@ public class TestPart extends UpgradeablePart implements IGridTickable
         if (!isClientSide()) {
             openConfigMenu(player);
         }
+        
         return true;
     }
+    // @Override
+    // public ItemStack getMainMenuIcon() {
+    //     return new ItemStack(getPartItem());
+    // }
 
     protected final void openConfigMenu(Player player) {
         MenuOpener.open(getMenuType(), player, MenuLocators.forPart(this));
     }
 
     public MenuType<?> getMenuType() {
-        return StorageBusMenu.TYPE;
+        return TestPartMenu.TYPE;
     }
 
     // public void onEntityCollision(Entity entity) {

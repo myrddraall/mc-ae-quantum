@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import io.github.myrddraall.ae_quantum.common.AEQAEParts;
 import io.github.myrddraall.ae_quantum.common.AEQBlocks;
 import io.github.myrddraall.ae_quantum.common.AEQItems;
+import io.github.myrddraall.ae_quantum.common.AEQMenus;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 
@@ -17,18 +18,18 @@ public class AEQMod {
     public static final String MODID = "ae_quantum";
 
     public AEQMod() {
-        DistExecutor.unsafeRunForDist(() -> AEQClient::new, () -> AEQServer::new);
-    }
-
-    public static void runEarlyStartup() {
         if (!bootstrapped) {
             bootstrapped = true;
             logger.info("AEQMod is initializing...");
             AEQBlocks.initialize();
             AEQAEParts.initialize();
             AEQItems.initialize();
+            AEQMenus.initialize();
         }
+        DistExecutor.unsafeRunForDist(() -> AEQClient::new, () -> AEQServer::new);
     }
+
+ 
 }
 
 // Define mod id in a common place for everything to reference
