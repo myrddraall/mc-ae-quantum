@@ -3,7 +3,6 @@ package io.github.myrddraall.ae_quantum.init.client;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.style.StyleManager;
@@ -33,7 +32,7 @@ public class InitScreens {
         MENU_STYLES.put(type, stylePath);
         MenuScreens.<M, U>register(type, (menu, playerInv, title) -> {
             var style = StyleManager.loadStyleDoc(stylePath);
-            // Component 
+            // Component
             return factory.create(menu, playerInv, title, style);
         });
     }

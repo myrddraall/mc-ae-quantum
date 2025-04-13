@@ -1,30 +1,22 @@
 package io.github.myrddraall.ae_quantum.common.definitions;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Supplier;
-
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.ItemLike;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
-public class BlockDefinition<TBlock extends Block>  implements ItemLike, Supplier<TBlock>{
-        private static final List<BlockDefinition<?>> _blocks = new ArrayList<>();
+public class BlockDefinition<TBlock extends Block> extends ResourceDefinition<TBlock, BlockDefinition<TBlock>> {
 
-    public static List<BlockDefinition<?>> getItems() {
-        return Collections.unmodifiableList(_blocks);
+    public static final <TBlock extends Block> BlockDefinition<TBlock> createBlockDefinition(
+            ResourceLocation location) {
+        return new BlockDefinition<TBlock>(location);
     }
 
-    @Override
-    public TBlock get() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'get'");
+    public static final <TBlock extends Block> BlockDefinition<TBlock> createBlockDefinition(
+            String modId,
+            String id) {
+        return createBlockDefinition(new ResourceLocation(modId, id));
     }
 
-    @Override
-    public Item asItem() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'asItem'");
+    private BlockDefinition(ResourceLocation location) {
+        super(location);
     }
 }

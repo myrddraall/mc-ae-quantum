@@ -168,9 +168,6 @@ public class TestPart extends UpgradeablePart implements IGridTickable
             if (detected != null && !detected.isEmpty()) {
                 for (var entity : detected) {
                     logger.info("Detected entity: {}", entity);
-                    // entity.setDeltaMovement(0, 0, 0);
-                    // entity.setNoGravity(true);
-                    // entity.setInvulnerable(true);
                 }
                 return TickRateModulation.URGENT;
             } else {

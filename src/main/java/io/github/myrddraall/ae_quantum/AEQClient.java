@@ -6,11 +6,9 @@ import org.slf4j.LoggerFactory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-
 @OnlyIn(Dist.CLIENT)
-public class AEQClient  extends AEQCommon {
-  
+public class AEQClient extends AEQCommon {
 
      private static final Logger logger = LoggerFactory.getLogger(AEQClient.class);
-    
+
 }
