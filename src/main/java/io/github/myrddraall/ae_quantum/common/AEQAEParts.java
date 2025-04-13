@@ -31,8 +31,6 @@ public class AEQAEParts {
     public static void register(DeferredRegister<Item> registry) {
         ((List<AE2PartDefinition<IPart>>) ResourceDefinition.getDefinitions(AE2PartDefinition.class))
                 .forEach(def -> ((ItemDefinition<Item>) (ItemDefinition<?>) def).register(registry));
-
-        logger.info("---> part: {}", TEST_PART.get().getRegistryName());
     }
 
 }
