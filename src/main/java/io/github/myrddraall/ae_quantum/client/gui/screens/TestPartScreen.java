@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.parts;
+package io.github.myrddraall.ae_quantum.client.gui.screens;
 
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.ScreenStyle;

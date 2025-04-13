@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.parts;
+package io.github.myrddraall.ae_quantum.client.gui.menus;
 
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.parts.automation.IOBusPart;

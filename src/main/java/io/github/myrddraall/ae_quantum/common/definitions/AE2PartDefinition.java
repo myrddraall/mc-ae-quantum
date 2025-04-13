@@ -23,7 +23,7 @@ public class AE2PartDefinition<TPart extends IPart> extends ItemDefinition<PartI
     protected AE2PartDefinition(String id, String englishName, Class<TPart> partClass,
             Function<Properties, PartItem<TPart>> factory) {
         super(id, englishName, factory);
-        PartModels.registerModels(PartModelsHelper.createModels(partClass));
+        // PartModels.registerModels(PartModelsHelper.createModels(partClass));
         
     }
 

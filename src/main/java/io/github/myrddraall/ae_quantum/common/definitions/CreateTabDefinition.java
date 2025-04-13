@@ -1,78 +1,127 @@
 package io.github.myrddraall.ae_quantum.common.definitions;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
-import org.slf4j.Logger;
-
-import io.github.myrddraall.ae_quantum.ExampleMod;
-import com.mojang.logging.LogUtils;
-
-import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
 
-public class CreateTabDefinition {
-    protected static final Logger logger = LogUtils.getLogger();
-
-    private static final DeferredRegister<CreativeModeTab> _tabRegistry = DeferredRegister
-            .create(Registries.CREATIVE_MODE_TAB, ExampleMod.MODID);
-
-    private static final List<CreateTabDefinition> _tabs = new ArrayList<>();
-
-    public static List<CreateTabDefinition> getTabs() {
-        return Collections.unmodifiableList(_tabs);
-    }
-
-    public static CreateTabDefinition createCreativeTabDefinition(String id,
-            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config) {
-        return createCreativeTabDefinition(id, config, List.of());
-    }
-
-    public static CreateTabDefinition createCreativeTabDefinition(String id,
-            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config, List<ItemLike> items) {
-        return new CreateTabDefinition(id, config, items);
-    }
-
-    public static void initialize(IEventBus modEventBus) {
-        _tabRegistry.register(modEventBus);
-    }
-
-    private final String _id;
-    private final CreativeModeTab _tab;
-    private final RegistryObject<CreativeModeTab> _tabRegistration;
-
-    protected CreateTabDefinition(String id, Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config,
+public class CreateTabDefinition extends ResourceDefinition<CreativeModeTab, CreateTabDefinition> {
+    public static final CreateTabDefinition createCreativeTabDefinition(
+            ResourceLocation location,
+            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config,
             List<ItemLike> items) {
-        _id = id;
-        CreativeModeTab.Builder builder = CreativeModeTab.builder();
-        builder = config.apply(builder);
-        builder = builder.displayItems((parameters, output) -> {
-            items.forEach(item -> {
-                output.accept(item);
-            });
+        return new CreateTabDefinition(location, config, items);
+    }
+    
+    public static final CreateTabDefinition createCreativeTabDefinition(
+            ResourceLocation location,
+            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config) {
+        return createCreativeTabDefinition(location, config, List.of());
+    }
+
+    public static final CreateTabDefinition createCreativeTabDefinition(
+            String modId,
+            String id,
+            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config,
+            List<ItemLike> items) {
+        return createCreativeTabDefinition(new ResourceLocation(modId, id), config, items);
+    }
+
+    public static final CreateTabDefinition createCreativeTabDefinition(
+            String modId,
+            String id,
+            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config) {
+        return createCreativeTabDefinition(modId, id, config, List.of());
+    }
+
+    protected CreateTabDefinition(
+            ResourceLocation location,
+            Function<CreativeModeTab.Builder, CreativeModeTab.Builder> configureTab,
+            List<ItemLike> items) {
+        super(location);
+        this.create(() -> {
+            return _configureTab(configureTab, items);
         });
-        _tab = builder.build();
-        _tabRegistration = _tabRegistry.register(id, () -> _tab);
-        logger.info("Regisered new createive tab {}", id);
-    }
-
-    public String getId() {
-        return _id;
-    }
-
-    public CreativeModeTab getTab() {
-        return _tab;
 
     }
 
-    public RegistryObject<CreativeModeTab> getTabRegistration() {
-        return _tabRegistration;
+    private CreativeModeTab _configureTab(Function<CreativeModeTab.Builder, CreativeModeTab.Builder> configureTab,
+            List<ItemLike> items) {
+        CreativeModeTab.Builder builder = CreativeModeTab.builder();
+        builder = configureTab.apply(builder);
+        if (items != null && !items.isEmpty()) {
+            builder = builder.displayItems((parameters, output) -> {
+                items.forEach(item -> {
+                    output.accept(item);
+                });
+            });
+        }
+        return builder.build();
     }
+
+    // @Override
+    // public RegistryObject<CreativeModeTab>
+    // register(DeferredRegister<CreativeModeTab> tabRegistry) {
+    // throw new UnsupportedOperationException("Unimplemented method 'register'");
+    // }
+
+    // protected CreateTabDefinition(String id, Function<CreativeModeTab.Builder,
+    // CreativeModeTab.Builder> config,
+    // List<ItemLike> items) {
+    // _id = id;
+    // CreativeModeTab.Builder builder = CreativeModeTab.builder();
+    // builder = config.apply(builder);
+    // builder = builder.displayItems((parameters, output) -> {
+    // items.forEach(item -> {
+    // output.accept(item);
+    // });
+    // });
+    // _tab = builder.build();
+
+    // logger.info("Regisered new createive tab {}", id);
+    // }
+
+    // protected static final Logger logger = LogUtils.getLogger();
+
+    // private static final List<CreateTabDefinition> _tabs = new ArrayList<>();
+
+    // public static List<CreateTabDefinition> getTabs() {
+    // return Collections.unmodifiableList(_tabs);
+    // }
+
+    // public static CreateTabDefinition createCreativeTabDefinition(String id,
+    // Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config) {
+    // return createCreativeTabDefinition(id, config, List.of());
+    // }
+
+    // public static CreateTabDefinition createCreativeTabDefinition(String id,
+    // Function<CreativeModeTab.Builder, CreativeModeTab.Builder> config,
+    // List<ItemLike> items) {
+    // return new CreateTabDefinition(id, config, items);
+    // }
+
+    // private final String _id;
+    // private final CreativeModeTab _tab;
+    // private RegistryObject<CreativeModeTab> _tabRegistration;
+
+    // public String getId() {
+    // return _id;
+    // }
+
+    // public CreativeModeTab getTab() {
+    // return _tab;
+
+    // }
+
+    // public RegistryObject<CreativeModeTab> getTabRegistration() {
+    // return _tabRegistration;
+    // }
+    // public RegistryObject<CreativeModeTab>
+    // setRegistered(RegistryObject<CreativeModeTab> tabRegistration) {
+    // tabRegistration.getId();
+    // return _tabRegistration;
+    // }
 
 }
