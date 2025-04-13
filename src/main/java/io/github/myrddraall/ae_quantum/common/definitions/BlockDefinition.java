@@ -17,6 +17,6 @@ public class BlockDefinition<TBlock extends Block> extends ResourceDefinition<TB
     }
 
     private BlockDefinition(ResourceLocation location) {
-        super(location);
+        super(location, () -> null);
     }
 }

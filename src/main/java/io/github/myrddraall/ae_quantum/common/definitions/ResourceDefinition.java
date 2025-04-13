@@ -29,12 +29,13 @@ public abstract class ResourceDefinition<TResource, TDefinition extends Resource
     private TResource _resource = null;
     private RegistryObject<TResource> _resourceRegistraction = null;
 
-    public ResourceDefinition(ResourceLocation location) {
+    public ResourceDefinition(ResourceLocation location, Supplier<TResource> factory) {
         this.location = location;
         if (!_defintiontions.containsKey(this.getClass())) {
             _defintiontions.put(this.getClass(), new ArrayList<>());
         }
         _defintiontions.get(this.getClass()).add(this);
+        create(factory);
     }
 
     public String getModId() {
@@ -55,12 +56,11 @@ public abstract class ResourceDefinition<TResource, TDefinition extends Resource
         return getDefinitions((Class<TDefinition>) this.getClass());
     }
 
-    public TResource create(Supplier<TResource> factory) {
+    private void create(Supplier<TResource> factory) {
         if (_resource != null) {
             throw new IllegalStateException("Resource already created for " + location);
         }
         _resource = factory.get();
-        return _resource;
     }
 
     public RegistryObject<TResource> register(DeferredRegister<TResource> registry) {

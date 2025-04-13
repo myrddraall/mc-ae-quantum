@@ -1,6 +1,7 @@
 package io.github.myrddraall.ae_quantum.common.definitions;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +20,7 @@ public class ItemDefinition<TItem extends Item> extends ResourceDefinition<TItem
     public static final <TItem extends Item> ItemDefinition<TItem> createItemDefinition(
             ResourceLocation location,
             String englishName,
-            Function<Item.Properties, TItem> factory) {
+            Supplier<TItem> factory) {
         return new ItemDefinition<>(location, englishName, factory);
     }
 
@@ -27,7 +28,7 @@ public class ItemDefinition<TItem extends Item> extends ResourceDefinition<TItem
             String modId,
             String id,
             String englishName,
-            Function<Item.Properties, TItem> factory) {
+            Supplier<TItem> factory) {
         return createItemDefinition(new ResourceLocation(modId, id), englishName, factory);
     }
 
@@ -36,12 +37,9 @@ public class ItemDefinition<TItem extends Item> extends ResourceDefinition<TItem
     protected ItemDefinition(
             ResourceLocation location,
             String englishName,
-            Function<Item.Properties, TItem> factory) {
-        super(location);
+            Supplier<TItem> factory) {
+        super(location, factory);
         this._englishName = englishName;
-        this.create(() -> {
-            return factory.apply(new Item.Properties());
-        });
     }
 
     @Override

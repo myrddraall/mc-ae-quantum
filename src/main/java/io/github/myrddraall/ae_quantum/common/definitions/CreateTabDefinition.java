@@ -40,24 +40,18 @@ public class CreateTabDefinition extends ResourceDefinition<CreativeModeTab, Cre
             ResourceLocation location,
             Function<CreativeModeTab.Builder, CreativeModeTab.Builder> configureTab,
             List<ItemLike> items) {
-        super(location);
-        this.create(() -> {
-            return _configureTab(configureTab, items);
-        });
-
-    }
-
-    private CreativeModeTab _configureTab(Function<CreativeModeTab.Builder, CreativeModeTab.Builder> configureTab,
-            List<ItemLike> items) {
-        CreativeModeTab.Builder builder = CreativeModeTab.builder();
-        builder = configureTab.apply(builder);
-        if (items != null && !items.isEmpty()) {
-            builder = builder.displayItems((parameters, output) -> {
-                items.forEach(item -> {
-                    output.accept(item);
+        super(location, () -> {
+            CreativeModeTab.Builder builder = CreativeModeTab.builder();
+            builder = configureTab.apply(builder);
+            if (items != null && !items.isEmpty()) {
+                builder = builder.displayItems((parameters, output) -> {
+                    items.forEach(item -> {
+                        output.accept(item);
+                    });
                 });
-            });
-        }
-        return builder.build();
+            }
+            return builder.build();
+        });
     }
+
 }

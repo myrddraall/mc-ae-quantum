@@ -2,6 +2,9 @@ package io.github.myrddraall.ae_quantum.common;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import appeng.api.parts.IPart;
 import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.common.definitions.AE2PartDefinition;
@@ -12,6 +15,8 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 
 public class AEQAEParts {
+    private static final Logger logger = LoggerFactory.getLogger(AEQAEParts.class);
+
     public static void initialize() {
     }
 
@@ -26,6 +31,8 @@ public class AEQAEParts {
     public static void register(DeferredRegister<Item> registry) {
         ((List<AE2PartDefinition<IPart>>) ResourceDefinition.getDefinitions(AE2PartDefinition.class))
                 .forEach(def -> ((ItemDefinition<Item>) (ItemDefinition<?>) def).register(registry));
+
+        logger.info("---> part: {}", TEST_PART.get().getRegistryName());
     }
 
 }
