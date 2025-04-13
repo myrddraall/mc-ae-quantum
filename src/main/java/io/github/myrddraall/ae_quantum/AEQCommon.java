@@ -3,6 +3,7 @@ package io.github.myrddraall.ae_quantum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.myrddraall.ae_quantum.common.AEQAEParts;
 import io.github.myrddraall.ae_quantum.common.AEQBlocks;
 import io.github.myrddraall.ae_quantum.common.AEQCreativeTabs;
 import io.github.myrddraall.ae_quantum.common.AEQItems;
@@ -35,6 +36,7 @@ public class AEQCommon {
         _instance = this;
         // IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         AEQBlocks.register(_blockRegistry);
+        AEQAEParts.register(_itemRegistry);
         AEQItems.register(_itemRegistry);
         AEQCreativeTabs.register(_tabRegistry);
 
