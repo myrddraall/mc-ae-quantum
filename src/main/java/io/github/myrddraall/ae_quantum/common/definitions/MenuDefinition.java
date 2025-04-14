@@ -46,10 +46,6 @@ public class MenuDefinition<TMenu extends AEBaseMenu, TScreen extends AEBaseScre
     }
 
     public void register() {
-        // MenuScreens.<TMenu, TScreen>register(_menuType, (menu, playerInv, title) -> {
-        // var style = StyleManager.loadStyleDoc(_jsonPath);
-        // return _screenFactory.create(menu, playerInv, title, style);
-        // });
         InitScreens.register(_menuType, _screenFactory, _jsonPath);
         logger.info("Registered menu definition: {} -> {}", _menuType, _jsonPath);
 

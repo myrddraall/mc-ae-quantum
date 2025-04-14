@@ -198,7 +198,8 @@ public class TestPart extends UpgradeablePart implements IGridTickable
     // }
 
     protected final void openConfigMenu(Player player) {
-        MenuOpener.open(getMenuType(), player, MenuLocators.forPart(this));
+        var opened = MenuOpener.open(getMenuType(), player, MenuLocators.forPart(this));
+        logger.info("Opening config menu: {}", opened);
     }
 
     public MenuType<?> getMenuType() {
