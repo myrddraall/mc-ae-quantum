@@ -34,7 +34,6 @@ base {
 }
 
 // Mojang ships Java 21 to end users in 1.20.1, so mods should target Java 17.
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 legacyForge {
     // Specify the version of MinecraftForge to use.
@@ -45,6 +44,7 @@ legacyForge {
         minecraftVersion = project.parchment_minecraft_version
     }
 
+    validateAccessTransformers = true
     // This line is optional. Access Transformers are automatically detected
     // accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 

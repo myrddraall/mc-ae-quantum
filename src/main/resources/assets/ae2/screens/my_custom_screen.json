@@ -2,14 +2,14 @@
   "$schema": "schema.json",
   "includes": ["common/common.json", "common/player_inventory.json"],
   "background": {
-    "texture": "guis/condenser.png",
-    "srcRect": [0, 0, 176, 197]
+    "texture": "guis/quantum_teleporter.png",
+    "srcRect": [0, 0, 176, 166]
   },
   "slots": {
    
-    "STORAGE_CELL": {
-      "left": 101,
-      "top": 26
+    "MACHINE_INPUT": {
+      "left": 123,
+      "top": 35
     }
     
   },
@@ -36,7 +36,7 @@
       "top": 52
     },
     "progressBar": {
-      "left": 120,
+      "left": 163,
       "top": 25
     }
   }
