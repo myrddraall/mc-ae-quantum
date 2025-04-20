@@ -1,7 +1,5 @@
 package io.github.myrddraall.ae_quantum.common.parts;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.Date;
 import java.util.List;
 
@@ -38,7 +36,6 @@ import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import appeng.parts.PartModel;
 import appeng.parts.automation.UpgradeablePart;
-import appeng.spatial.CachedPlane;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
@@ -46,11 +43,8 @@ import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.common.capabilities.TeleporterLocation;
 import io.github.myrddraall.ae_quantum.common.capabilities.TeleporterLocationCapability;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;

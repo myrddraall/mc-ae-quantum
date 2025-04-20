@@ -16,11 +16,11 @@
       ],
       "vmArgs": [
         "@E:\\minecraft-modding\\mc-ae-quantum\\build\\moddev\\clientRunVmArgs.txt",
-        "-Dfml.modFolders\u003dexamplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "-Dfml.modFolders\u003dae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       ],
       "cwd": "${workspaceFolder}\\run",
       "env": {
-        "MOD_CLASSES": "examplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "MOD_CLASSES": "ae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       },
       "console": "internalConsole",
       "shortenCommandLine": "none"
@@ -40,11 +40,11 @@
       ],
       "vmArgs": [
         "@E:\\minecraft-modding\\mc-ae-quantum\\build\\moddev\\dataRunVmArgs.txt",
-        "-Dfml.modFolders\u003dexamplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "-Dfml.modFolders\u003dae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       ],
       "cwd": "${workspaceFolder}\\run",
       "env": {
-        "MOD_CLASSES": "examplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "MOD_CLASSES": "ae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       },
       "console": "internalConsole",
       "shortenCommandLine": "none"
@@ -64,11 +64,11 @@
       ],
       "vmArgs": [
         "@E:\\minecraft-modding\\mc-ae-quantum\\build\\moddev\\gameTestServerRunVmArgs.txt",
-        "-Dfml.modFolders\u003dexamplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "-Dfml.modFolders\u003dae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       ],
       "cwd": "${workspaceFolder}\\run",
       "env": {
-        "MOD_CLASSES": "examplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "MOD_CLASSES": "ae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       },
       "console": "internalConsole",
       "shortenCommandLine": "none"
@@ -88,11 +88,11 @@
       ],
       "vmArgs": [
         "@E:\\minecraft-modding\\mc-ae-quantum\\build\\moddev\\serverRunVmArgs.txt",
-        "-Dfml.modFolders\u003dexamplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "-Dfml.modFolders\u003dae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       ],
       "cwd": "${workspaceFolder}\\run",
       "env": {
-        "MOD_CLASSES": "examplemod%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
+        "MOD_CLASSES": "ae_quantum%%E:\\minecraft-modding\\mc-ae-quantum\\bin\\main"
       },
       "console": "internalConsole",
       "shortenCommandLine": "none"
