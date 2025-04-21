@@ -4,6 +4,7 @@ import java.util.Date;
 
 import appeng.api.parts.IPartHost;
 import appeng.core.definitions.AEItems;
+import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.ITeleporterPad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;

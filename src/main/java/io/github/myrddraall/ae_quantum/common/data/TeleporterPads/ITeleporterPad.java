@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.server.data.TeleporterPads;
+package io.github.myrddraall.ae_quantum.common.data.TeleporterPads;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;

@@ -38,7 +38,7 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
-import io.github.myrddraall.ae_quantum.server.data.TeleporterPads.ITeleporterPad;
+import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.ITeleporterPad;
 import io.github.myrddraall.ae_quantum.server.data.TeleporterPads.TeleporterPad;
 import io.github.myrddraall.ae_quantum.server.data.TeleporterPads.TeleporterPadData;
 import net.minecraft.nbt.CompoundTag;
