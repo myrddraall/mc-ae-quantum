@@ -1,6 +1,5 @@
 package io.github.myrddraall.ae_quantum.common.parts;
 
-import java.util.Date;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -28,7 +27,6 @@ import appeng.api.parts.IPartModel;
 import appeng.api.util.AECableType;
 import appeng.api.util.IConfigManager;
 import appeng.core.AppEng;
-import appeng.core.definitions.AEItems;
 import appeng.core.settings.TickRates;
 import appeng.hooks.ticking.TickHandler;
 import appeng.items.parts.PartModels;
@@ -40,11 +38,11 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
-import io.github.myrddraall.ae_quantum.common.capabilities.TeleporterLocation;
-import io.github.myrddraall.ae_quantum.common.capabilities.TeleporterLocationCapability;
-import net.minecraft.core.particles.ParticleTypes;
+import io.github.myrddraall.ae_quantum.server.data.TeleporterPads.ITeleporterPad;
+import io.github.myrddraall.ae_quantum.server.data.TeleporterPads.TeleporterPad;
+import io.github.myrddraall.ae_quantum.server.data.TeleporterPads.TeleporterPadData;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -54,17 +52,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.LazyOptional;
 
-public class TestPart extends UpgradeablePart implements IGridTickable, InternalInventoryHost
+public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTickable, InternalInventoryHost
 /* implements IConfigInvHost */ {
     protected static final Logger logger = LogUtils.getLogger();
-    private static int _teleporterSeed = 0;
-    private LazyOptional<TeleporterLocationCapability> teleporterLocations;
-
-    public static long getNewFrequency() {
-        return new Date().getTime() * 100 + _teleporterSeed++ % 100;
-    }
 
     @PartModels
     private static final IPartModel MODELS = new PartModel(AppEng.makeId("part/energy_acceptor"));
@@ -76,15 +67,14 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
     private boolean _isGridOnline = false;
     private boolean _isGidActive = false;
     private boolean _isGidPowered = false;
-    private long _singularityFrequency = 0;
     private long _teleporterId = 0;
+
     private final AppEngInternalInventory _singularityInv = new AppEngInternalInventory(this, 1, 1);
 
     public AppEngInternalInventory getSingularityInv() {
         return _singularityInv;
     }
 
-    public static final String SIGNULARITY_FREQUENCY = "freq";
     public static final String TELEPORTER_ID = "teleporterId";
 
     private double _internalCapacitor = 0.0;
@@ -111,9 +101,11 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
 
     public TestPart(IPartItem<?> partItem) {
         super(partItem);
-        getMainNode().addService(IGridTickable.class, this);
+        // getMainNode().addService(IGridTickable.class, this);
         getMainNode().setFlags(GridFlags.REQUIRE_CHANNEL);
         getMainNode().setIdlePowerUsage(1.0);
+
+        // getMainNode().getGrid().getMachineNodes
 
         this.getConfigManager().registerSetting(Settings.REDSTONE_CONTROLLED, RedstoneMode.IGNORE);
         this.getConfigManager().registerSetting(Settings.FUZZY_MODE, FuzzyMode.IGNORE_ALL);
@@ -141,11 +133,60 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
         super.onPlacement(player);
         if (this.isClientSide())
             return;
-        this.teleporterLocations = this.getLevel().getServer().getLevel(Level.OVERWORLD)
-                .getCapability(TeleporterLocationCapability.INSTANCE);
-        this._teleporterId = getNewFrequency();
-        logger.info("TestPart placed: {}", this._teleporterId);
+        logger.info("TestPart placed: {}", this.getHost().getLocation());
+        addTeleporterPad();
+    }
+
+    private TeleporterPadData getTeleporterPadData() {
+        if (this.isClientSide())
+            return null;
+
+        return TeleporterPadData.get((ServerLevel) this.getLevel());
+    }
+
+    private TeleporterPad addTeleporterPad() {
+        if (isClientSide())
+            return null;
+        var data = TeleporterPadData.get((ServerLevel) this.getLevel());
+
+        if (_teleporterId == 0) {
+            var pad = data.padPlaced(this);
+            _teleporterId = pad.getId();
+            saveChanges();
+        }
+
+        return data.getTeleporterPad(_teleporterId);
+    }
+
+    private void removeTeleporterPad() {
+        if (isClientSide() || _teleporterId == 0)
+            return;
+        var data = TeleporterPadData.get((ServerLevel) this.getLevel());
+        data.padRemoved(_teleporterId);
+        _teleporterId = 0;
         saveChanges();
+    }
+
+    @Override
+    public void removeFromWorld() {
+        super.removeFromWorld();
+        // if the block isn't loaded then we it's do to unloading the chunk, so don't
+        // remove the teleporter pad
+        if (this.isClientSide() || this._teleporterId == 0 || this.getLevel() == null || this.getBlockEntity() == null
+                || !this.getLevel().isLoaded(this.getBlockEntity().getBlockPos())) {
+            return;
+        }
+        // if the block is loaded then remove the teleporter pad
+        logger.info("TestPart removed: {}", this.getHost().getLocation());
+        getTeleporterPadData().padRemoved(this._teleporterId);
+    }
+
+    public TeleporterPad getTeleporterPad() {
+        var data = getTeleporterPadData();
+        if (data == null) {
+            return null;
+        }
+        return data.getTeleporterPad(this._teleporterId);
     }
 
     @Override
@@ -188,11 +229,11 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
 
     @Override
     protected final void onMainNodeStateChanged(IGridNodeListener.State reason) {
+        super.onMainNodeStateChanged(reason);
+
+        logger.info("onMainNodeStateChanged: {}", reason);
+
         var updated = false;
-        if (this.getLevel() != null) {
-            this.teleporterLocations = this.getLevel().getServer().getLevel(Level.OVERWORLD)
-                    .getCapability(TeleporterLocationCapability.INSTANCE);
-        }
 
         var currentOnline = this.getMainNode().isOnline();
         if (_isGridOnline != currentOnline) {
@@ -214,8 +255,12 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
             logger.info("Grid state changed: online={}, active={}, powered={}", _isGridOnline, _isGidActive,
                     _isGidPowered);
             if (isGridReady()) {
+                addTeleporterPad();
                 wakeup();
+            } else {
+                removeTeleporterPad();
             }
+            this.updateState();
             this.getHost().markForUpdate();
         }
     }
@@ -256,10 +301,6 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
 
         return true;
     }
-    // @Override
-    // public ItemStack getMainMenuIcon() {
-    // return new ItemStack(getPartItem());
-    // }
 
     protected final void openConfigMenu(Player player) {
         var opened = MenuOpener.open(getMenuType(), player, MenuLocators.forPart(this));
@@ -269,10 +310,6 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
     public MenuType<?> getMenuType() {
         return TestPartMenu.TYPE;
     }
-
-    // public void onEntityCollision(Entity entity) {
-    // logger.info("Entity collided with TestPart: {}", entity);
-    // }
 
     @Override
     public TickingRequest getTickingRequest(IGridNode arg0) {
@@ -306,10 +343,10 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
                 }
                 if (this._internalCapacitor == this._internalCapacitorMax) {
 
-                    this.teleporterLocations
-                            .ifPresent(cap -> {
-                                cap.swap(_singularityFrequency, 1);
-                            });
+                    // this.teleporterLocations
+                    // .ifPresent(cap -> {
+                    // cap.swap(_singularityFrequency, 1);
+                    // });
                     // if (teleporters.size() == 2) {
                     // var teloporterA = teleporters.get(0);
                     // var teloporterB = teleporters.get(1);
@@ -395,29 +432,15 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
             // logger.info("Search for entities in front of TestPart");
             var adjacentPos = blockEntity.getBlockPos().relative(this.getSide());
             var level = blockEntity.getLevel();
-            level.addParticle(ParticleTypes.GLOW, adjacentPos.getX() + 0.5, adjacentPos.getY() + 0.5,
-                    adjacentPos.getZ() + 0.5, 0, 0, 0);
+            // level.addParticle(ParticleTypes.GLOW, adjacentPos.getX() + 0.5,
+            // adjacentPos.getY() + 0.5,
+            // adjacentPos.getZ() + 0.5, 0, 0, 0);
 
             var boundingBox = new AABB(adjacentPos);
+            // logger.info("Bounding box: {}", boundingBox);
             return this.getLevel().getEntities(null, boundingBox);
         }
         return null;
-    }
-
-    public void removeFromWorld() {
-        super.removeFromWorld();
-        if (this.isClientSide()) {
-            return;
-        }
-        if (this._singularityFrequency != 0) {
-            logger.info("Removing singularity frequency: {}", this._singularityFrequency);
-            teleporterLocations.ifPresent(cap -> {
-                var location = cap.getLocation(_teleporterId);
-                if (location != null) {
-                    cap.removeLocation(location.teleporterId);
-                }
-            });
-        }
     }
 
     @Override
@@ -436,55 +459,9 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
         if (this.isClientSide()) {
             return;
         }
-        var stack = this._singularityInv.getStackInSlot(0);
-        var freq = isValidEntangledSingularity(stack) ? stack.getTag().getLong(SIGNULARITY_FREQUENCY) : 0;
-        var oldFreq = _singularityFrequency;
-        if (oldFreq != freq) {
-            _singularityFrequency = freq;
-
-            if (oldFreq == 0) {
-                // new connection
-                logger.info("New singularity frequency: {}", freq);
-                teleporterLocations.ifPresent(cap -> {
-                    var location = new TeleporterLocation(_teleporterId, freq, this.getLevel(),
-                            this.getBlockEntity().getBlockPos(), this.getSide());
-                    if (!cap.addLocation(location)) {
-                        logger.warn("Failed to register teleporter location: already registered or invalid frequency.");
-                    } else {
-                        logger.info("Registered teleporter location: {}", location);
-                    }
-                });
-            } else if (freq == 0) {
-                // lost connectionz
-                logger.info("Lost singularity frequency: {}", oldFreq);
-                teleporterLocations.ifPresent(cap -> {
-                    var location = cap.getLocation(_teleporterId);
-                    if (location != null) {
-                        cap.removeLocation(location.teleporterId);
-                    }
-                });
-            } else {
-                // changed connection
-                logger.info("Singularity frequency changed: {} -> {}", oldFreq, freq);
-                teleporterLocations.ifPresent(cap -> {
-                    var location = cap.getLocation(_teleporterId);
-                    if (location != null) {
-                        cap.removeLocation(location.teleporterId);
-                    }
-                    location = new TeleporterLocation(_teleporterId, freq, this.getLevel(),
-                            this.getBlockEntity().getBlockPos(), this.getSide());
-                    cap.addLocation(location);
-                });
-            }
-        }
-
-        if (isValidEntangledSingularity(stack)) {
-            if (_singularityFrequency != freq) {
-                _singularityFrequency = freq;
-                logger.info("Singularity frequency changed: {}", freq);
-            }
-        } else {
-            logger.info("Singularity inventory changed: invalid singularity");
+        var pad = this.getTeleporterPad();
+        if (pad != null) {
+            pad.updateFrequency();
         }
     }
 
@@ -515,76 +492,41 @@ public class TestPart extends UpgradeablePart implements IGridTickable, Internal
     private static class EntangledSingularityFilter implements IAEItemFilter {
         @Override
         public boolean allowInsert(InternalInventory inv, int slot, ItemStack stack) {
-            return isValidEntangledSingularity(stack);
+            return TeleporterPad.frequencyFromSingularity(stack) != 0;
         }
-    }
-
-    public static boolean isValidEntangledSingularity(ItemStack stack) {
-        return AEItems.QUANTUM_ENTANGLED_SINGULARITY.isSameAs(stack)
-                && stack.getTag() != null
-                && stack.getTag().contains(SIGNULARITY_FREQUENCY, Tag.TAG_LONG);
     }
 
     public void writeToNBT(CompoundTag data) {
         super.writeToNBT(data);
+        data.putLong(TELEPORTER_ID, _teleporterId);
+        _singularityInv.writeToNBT(data, "singularityInv");
         data.putDouble("internalCapacitor", _internalCapacitor);
         data.putDouble("internalCapacitorMax", _internalCapacitorMax);
         data.putDouble("internalCapacitorChargeRate", _internalCapacitorChargeRate);
-        data.putLong(TELEPORTER_ID, _teleporterId);
-        _singularityInv.writeToNBT(data, "singularityInv");
     }
 
     public void readFromNBT(CompoundTag data) {
-        // this.teleporterLocations =
-        // this.getLevel().getServer().getLevel(Level.OVERWORLD)
-        // .getCapability(TeleporterLocationCapability.INSTANCE);
+        logger.info("Reading from NBT");
         _isLoading = true;
         try {
             super.readFromNBT(data);
+            _teleporterId = data.getLong(TELEPORTER_ID);
+            _singularityInv.readFromNBT(data, "singularityInv");
             _internalCapacitor = data.getDouble("internalCapacitor");
             _internalCapacitorMax = data.getDouble("internalCapacitorMax");
             _internalCapacitorChargeRate = data.getDouble("internalCapacitorChargeRate");
-            _singularityInv.readFromNBT(data, "singularityInv");
-            var stack = this._singularityInv.getStackInSlot(0);
-            _singularityFrequency = isValidEntangledSingularity(stack) ? stack.getTag().getLong(SIGNULARITY_FREQUENCY)
-                    : 0;
-            _teleporterId = data.getLong(TELEPORTER_ID);
         } finally {
             _isLoading = false;
         }
 
     }
 
-    // public final boolean onActivate(Player player, InteractionHand hand, Vec3
-    // pos) {
-    // // if (!isClientSide()) {
-    // // openConfigMenu(player);
-    // // }
-    // return true;
-    // }
+    public long getTeleporterFrequency() {
+        var pad = getTeleporterPad();
+        return pad != null ? pad.getFrequency() : 0;
+    }
 
-    // @Override
-    // public GenericStackInv getConfig() {
-    // // TODO Auto-generated method stub
-    // throw new UnsupportedOperationException("Unimplemented method 'getConfig'");
-    // }
-
-    // @Override
-    // public final boolean onUseWithoutItem(Player player, Vec3 pos) {
-    // // if (!isClientSide()) {
-    // // openConfigMenu(player);
-    // // }
-    // return true;
-    // }
-
-    // @Override
-    // public void returnToMainMenu(Player player, ISubMenu subMenu) {
-    // MenuOpener.returnTo(getMenuType(), player, MenuLocators.forPart(this));
-    // }
-
-    // @Override
-    // public ItemStack getMainMenuIcon() {
-    // return new ItemStack(getPartItem());
-    // }
-
+    public ItemStack getTeleporterSingularity() {
+        return this._singularityInv.getStackInSlot(0);
+    }
 }

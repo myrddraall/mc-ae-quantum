@@ -46,5 +46,32 @@ public class AEQCommon {
         _itemRegistry.register(modEventBus);
         _tabRegistry.register(modEventBus);
 
+        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class, new Capability.IStorage<TeleporterPadCapability>() {
+        //     @Override
+        //     public CompoundTag writeNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side) {
+        //         return instance.serializeNBT();
+        //     }
+
+        //     @Override
+        //     public void readNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side, CompoundTag nbt) {
+        //         instance.deserializeNBT(nbt);
+        //     }
+        // });
+
+    }
+
+    public void setup() {
+        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class);
+        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class, new Capability.IStorage<TeleporterPadCapability>() {
+        //     @Override
+        //     public CompoundTag writeNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side) {
+        //         return instance.serializeNBT();
+        //     }
+
+        //     @Override
+        //     public void readNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side, CompoundTag nbt) {
+        //         instance.deserializeNBT(nbt);
+        //     }
+        // });
     }
 }
