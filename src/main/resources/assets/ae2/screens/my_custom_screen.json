@@ -8,25 +8,44 @@
   "slots": {
    
     "MACHINE_INPUT": {
-      "left": 123,
-      "top": 35
+      "left": 80,
+      "top": 40
+    },
+    "STORAGE_CELL":{
+      "left": 30,
+      "top": 16
+    },
+    "PROCESSING_INPUTS":{
+      "left": 50,
+      "top": 16
+    },
+    "STORAGE":{
+      "left": 110,
+      "top": 16
+    },
+    "PROCESSING_OUTPUTS":{
+      "left": 130,
+      "top": 16
     }
     
   },
   "text": {
-    "dialog_title": {
+    "link_status": {
       "text": {
-        "translate": "gui.ae2.Condenser"
+        "translate": "gui.ae2.Linked",
+        "color": "#006600"
       },
       "position": {
-        "left": 8,
-        "top": 6
-      }
+        "left": 88,
+        "top": 61
+      },
+      "scale": 0.5,
+      "align": "CENTER"
     }
   },
   "images": {
-    "progressBar": {
-      "texture": "guis/condenser.png",
+    "energyBar": {
+      "texture": "guis/quantum_teleporter.png",
       "srcRect": [178, 25, 6, 18]
     }
   },
@@ -35,8 +54,12 @@
       "left": 128,
       "top": 52
     },
-    "progressBar": {
+    "energyBarThis": {
       "left": 163,
+      "top": 25
+    },
+    "energyBarOther": {
+      "left": 63,
       "top": 25
     }
   }

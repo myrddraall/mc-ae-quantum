@@ -3,17 +3,26 @@ package io.github.myrddraall.ae_quantum.client.gui.menus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import appeng.api.inventories.InternalInventory;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
 import appeng.menu.SlotSemantics;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
-import appeng.menu.interfaces.IProgressProvider;
 import appeng.menu.slot.RestrictedInputSlot;
+import appeng.util.ConfigInventory;
+import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.FrequencyStatus;
 import io.github.myrddraall.ae_quantum.common.parts.TestPart;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.MenuType;
 
-public class TestPartMenu extends UpgradeableMenu<TestPart> implements IProgressProvider {
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public class TestPartMenu extends UpgradeableMenu<TestPart> {
     private static final Logger logger = LoggerFactory.getLogger(TestPartMenu.class);
 
     public static final MenuType<TestPartMenu> TYPE = MenuTypeBuilder
@@ -31,13 +40,66 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> implements IProgress
     @GuiSync(12)
     public double internalCapacitorChargeRate = 0;
 
+    @GuiSync(13)
+    public double internalCapacitorOther = 0;
+
+    @GuiSync(14)
+    public double internalCapacitorMaxOther = 0;
+
+    @GuiSync(15)
+    public double internalCapacitorChargeRateOther = 0;
+
+    @GuiSync(16)
+    public FrequencyStatus linkStatus = FrequencyStatus.EMPTY;
+
+    private final ConfigInventory otherInventory = ConfigInventory.configTypes(3, this::onConfigurationChanged);
+
+    public class ReadOnlySlot extends RestrictedInputSlot {
+        public ReadOnlySlot(PlacableItemType valid, InternalInventory inv, int invSlot) {
+            super(valid, inv, invSlot);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return false;
+        }
+    }
+
     public TestPartMenu(MenuType<TestPartMenu> menuType, int id, Inventory ip, TestPart host) {
         super(menuType, id, ip, host);
         this._quantumTeleporter = host;
         logger.info("TestPartMenu created: {} {}", menuType, host);
-        var inv = host.getSingularityInv();
-        this.addSlot(new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.QE_SINGULARITY, inv, 0),
+
+        this.addSlot(
+                new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.QE_SINGULARITY, host.getSingularityInv(),
+                        0),
                 SlotSemantics.MACHINE_INPUT);
+
+        this.addSlot(
+                new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT, host.getStorageInv(),
+                        0),
+                SlotSemantics.STORAGE_CELL);
+        this.addSlot(new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, host.getEnergyInv(), 0),
+                SlotSemantics.PROCESSING_INPUTS);
+
+        var configWrapped = otherInventory.createMenuWrapper();
+
+        this.addSlot(
+                new ReadOnlySlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT, configWrapped, 0),
+                SlotSemantics.STORAGE);
+        this.addSlot(
+                new ReadOnlySlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, configWrapped, 1),
+                SlotSemantics.PROCESSING_OUTPUTS);
+
+    }
+
+    public void onConfigurationChanged() {
+        // config.
     }
 
     @Override
@@ -46,18 +108,28 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> implements IProgress
             this.internalCapacitor = this._quantumTeleporter.getInternalCapacitor();
             this.internalCapacitorMax = this._quantumTeleporter.getInternalCapacitorMax();
             this.internalCapacitorChargeRate = this._quantumTeleporter.getInternalCapacitorChargeRate();
+            this.linkStatus = this._quantumTeleporter.getTeleporterLinkStatus();
+            var otherSide = this._quantumTeleporter.getOtherSideTeleporterPadImpl();
+            otherInventory.clear();
+            if (otherSide != null) {
+                this.internalCapacitorOther = otherSide.getInternalCapacitor();
+                this.internalCapacitorMaxOther = otherSide.getInternalCapacitorMax();
+                this.internalCapacitorChargeRateOther = otherSide.getInternalCapacitorChargeRate();
+                var storageCell = otherSide.getTeleporterStorageCell();
+                if (AEItemKey.of(storageCell) != null) {
+                    otherInventory.setStack(0, new GenericStack(AEItemKey.of(storageCell), 1));
+                }
+                var energyCell = otherSide.getTeleporterEnergyCell();
+                if (AEItemKey.of(energyCell) != null) {
+                    otherInventory.setStack(1, new GenericStack(AEItemKey.of(energyCell), 1));
+                }
+            } else {
+                this.internalCapacitorOther = 0;
+                this.internalCapacitorMaxOther = 0;
+                this.internalCapacitorChargeRateOther = 0;
+            }
         }
         super.broadcastChanges();
-    }
-
-    @Override
-    public int getCurrentProgress() {
-        return (int) this.internalCapacitor;
-    }
-
-    @Override
-    public int getMaxProgress() {
-        return (int) this.internalCapacitorMax;
     }
 
 }
