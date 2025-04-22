@@ -42,6 +42,7 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
+import net.minecraft.core.BlockPos;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterPad;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
@@ -81,6 +82,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private final AppEngInternalInventory _storageInv = new AppEngInternalInventory(this, 1, 1);
 
     public AppEngInternalInventory getSingularityInv() {
+    
         return _singularityInv;
     }
 
@@ -683,5 +685,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     @Override
     public ItemStack getTeleporterStorageCell() {
         return this._storageInv.getStackInSlot(0);
+    }
+
+    @Override
+    public BlockPos getPosition() {
+        return this.getBlockEntity().getBlockPos();
     }
 }

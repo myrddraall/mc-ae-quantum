@@ -61,15 +61,12 @@ public class TeleporterSide {
 
     public void updateFrom(ITeleporterPad pad) {
         _pad = pad;
-        var be = pad.getBlockEntity();
-        if (be != null) {
-            _position = be.getBlockPos();
-            var lvl = be.getLevel();
-            if (lvl != null) {
-                _dimensionId = lvl.dimension().location().toString();
-            } else {
-                _dimensionId = _overworld.dimension().location().toString();
-            }
+        _position = pad.getPosition();
+        var lvl = pad.getLevel();
+        if (lvl != null) {
+            _dimensionId = lvl.dimension().location().toString();
+        } else {
+            _dimensionId = _overworld.dimension().location().toString();
         }
         _frequency = frequencyFromSingularity(pad.getTeleporterSingularity());
         _side = pad.getSide();
@@ -82,7 +79,7 @@ public class TeleporterSide {
             var dim = this.createDimensionKey();
             if (pos != null && dim != null) {
                 var level = _overworld.getServer().getLevel(dim);
-                if(level != null){
+                if (level != null) {
                     var be = level.getBlockEntity(pos);
                     if (be instanceof IPartHost partHost) {
                         var part = partHost.getPart(_side);
@@ -92,6 +89,12 @@ public class TeleporterSide {
                     }
                 }
             }
+        }
+        if(_pad == null) {
+            logger.error("Error: Teleporter pad: " + getId() + " cannot be linked to frequency: " + _frequency
+                    + ", pad not found in dimension: " + _dimensionId + " at position: " + _position);
+            logger.error("Removing teleporter pad: " + getId() + " from frequency: " + _frequency);
+            setFrequency(0);
         }
         return _pad;
     }
@@ -119,7 +122,7 @@ public class TeleporterSide {
                 return newStatus;
             }
             var oldStatus = getLinkStatus(oldFrequency);
-            
+
             if (oldFrequency != 0 && oldStatus == LinkStatus.LINKED) {
                 var otherPad = getOtherSide();
                 if (otherPad != null) {
@@ -177,7 +180,7 @@ public class TeleporterSide {
         }
     }
 
-    public LinkStatus getLinkStatus(){
+    public LinkStatus getLinkStatus() {
         return getLinkStatus(_frequency);
     }
 
