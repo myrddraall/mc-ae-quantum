@@ -55,9 +55,7 @@ public class TeleporterPad {
     public TeleporterPad(ServerLevel overworld, ITeleporterPad pad) {
         this._overworld = overworld;
         var id = pad.getTeleporterId();
-        logger.info("pad id: " + id);
         _id = id == 0 ? getNewId() : id;
-        logger.info("-- Creating teleporter pad with ID: " + _id);
         updateFrom(pad);
     }
 
@@ -83,11 +81,14 @@ public class TeleporterPad {
             var pos = this.getPosition();
             var dim = this.createDimensionKey();
             if (pos != null && dim != null) {
-                var be = _overworld.getBlockEntity(pos);
-                if (be instanceof IPartHost partHost) {
-                    var part = partHost.getPart(_side);
-                    if (part instanceof ITeleporterPad pad) {
-                        updateFrom(pad);
+                var level = _overworld.getServer().getLevel(dim);
+                if(level != null){
+                    var be = level.getBlockEntity(pos);
+                    if (be instanceof IPartHost partHost) {
+                        var part = partHost.getPart(_side);
+                        if (part instanceof ITeleporterPad pad) {
+                            updateFrom(pad);
+                        }
                     }
                 }
             }
@@ -161,7 +162,7 @@ public class TeleporterPad {
     }
 
     public void updateLink() {
-        this._pad.onTeleporterLinkUpdated(this.getOtherSide());
+        this.getPad().onTeleporterLinkUpdated(this.getOtherSide());
     }
 
     private FrequencyStatus getFrequencyStatus(long frequency) {

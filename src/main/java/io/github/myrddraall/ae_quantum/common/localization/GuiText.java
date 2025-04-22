@@ -8,7 +8,9 @@ import net.minecraft.network.chat.Component;
 
 public enum GuiText implements LocalizationEnum {
     Linked("Linked"),
-    Unlinked("Unlinked");
+    PowerAmountTooltip("%s / %s"),
+    PowerRateTooltip("Rate: %s");
+    // AEPerTick("A");
 
     private final String baseName;
 

@@ -1,6 +1,7 @@
 {
   "itemGroup.ae_quantum": "Example Mod Tab",
-  "block.ae_quantum.example_block": "Example Block",
   "item.ae_quantum.test_part": "Example Item",
-  "gui.ae_quantum.test_part": "A Example Item"
+  "gui.ae_quantum.Linked": "Linked",
+  "gui.ae_quantum.PowerAmountTooltip": "%s / %s",
+  "gui.ae_quantum.PowerRateTooltip": "Rate: %s"
 }

@@ -14,6 +14,7 @@ import appeng.api.config.PowerMultiplier;
 import appeng.api.config.RedstoneMode;
 import appeng.api.config.Setting;
 import appeng.api.config.Settings;
+import appeng.api.implementations.items.IAEItemPowerStorage;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.GridFlags;
 import appeng.api.networking.IGridNode;
@@ -36,6 +37,7 @@ import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import appeng.parts.PartModel;
 import appeng.parts.automation.UpgradeablePart;
+import appeng.util.Platform;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
@@ -71,6 +73,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private boolean _isGridOnline = false;
     private boolean _isGidActive = false;
     private boolean _isGidPowered = false;
+    private boolean _isCharging = false;
     private long _teleporterId = 0;
 
     private final AppEngInternalInventory _singularityInv = new AppEngInternalInventory(this, 1, 1);
@@ -94,19 +97,40 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private double _internalCapacitor = 0.0;
 
     public double getInternalCapacitor() {
+        var item = this._eneregyInv.getStackInSlot(0);
+        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+            var energyCell = (IAEItemPowerStorage) item.getItem();
+            var currentPower = energyCell.getAECurrentPower(item);
+            return _internalCapacitor + currentPower;
+        }
+
         return _internalCapacitor;
     }
 
-    private double _internalCapacitorChargeRate = 1.0;
+    private double _internalCapacitorChargeRate = 100.0;
 
     public double getInternalCapacitorChargeRate() {
         return _internalCapacitorChargeRate;
     }
 
-    private double _internalCapacitorMax = 100.0;
+    private double _internalCapacitorMax = 50000.0;
 
     public double getInternalCapacitorMax() {
+        var item = this._eneregyInv.getStackInSlot(0);
+        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+            var energyCell = (IAEItemPowerStorage) item.getItem();
+            var maxPower = energyCell.getAEMaxPower(item);
+            return _internalCapacitorMax + maxPower;
+        }
         return _internalCapacitorMax;
+    }
+
+    private void chargeEnergyCell(double amount) {
+        var item = this._eneregyInv.getStackInSlot(0);
+        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+            var energyCell = (IAEItemPowerStorage) item.getItem();
+            energyCell.injectAEPower(item, amount, Actionable.MODULATE);
+        }
     }
 
     public void markForSave() {
@@ -115,8 +139,11 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
     public TestPart(IPartItem<?> partItem) {
         super(partItem);
-        getMainNode().setFlags(GridFlags.REQUIRE_CHANNEL);
-        getMainNode().setIdlePowerUsage(1.0);
+
+        getMainNode()
+                .setFlags(GridFlags.REQUIRE_CHANNEL)
+                .setIdlePowerUsage(1.0)
+                .addService(IGridTickable.class, this);
 
         // getMainNode().getGrid().getMachineNodes
 
@@ -233,23 +260,37 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             updated = true;
         }
 
+        getTeleporterPadCapability().ifPresent(cap -> {
+            if (reason == IGridNodeListener.State.CHANNEL || reason == IGridNodeListener.State.POWER) {
+                if (_teleporterId == 0 && currentOnline && currentActive && currentPowered) {
+                    var pad = cap.onConnected(this);
+                    _teleporterId = pad.getId();
+                    saveChanges();
+                } else if (_teleporterId != 0 && (!currentOnline || !currentActive || !currentPowered)) {
+                    cap.onDisconnected(_teleporterId);
+                    _teleporterId = 0;
+                    saveChanges();
+                }
+            }
+        });
+
         if (updated) {
             logger.info("Grid state changed: online={}, active={}, powered={}", _isGridOnline, _isGidActive,
                     _isGidPowered);
             if (isGridReady()) {
                 wakeup();
             }
-            getTeleporterPadCapability().ifPresent(cap -> {
-                if (isGridReady()) {
-                    var pad = cap.onConnected(this);
-                    _teleporterId = pad.getId();
-                    saveChanges();
-                } else {
-                    cap.onDisconnected(_teleporterId);
-                    _teleporterId = 0;
-                    saveChanges();
-                }
-            });
+            // getTeleporterPadCapability().ifPresent(cap -> {
+            // if (isGridReady()) {
+            // var pad = cap.onConnected(this);
+            // _teleporterId = pad.getId();
+            // saveChanges();
+            // } else {
+            // cap.onDisconnected(_teleporterId);
+            // _teleporterId = 0;
+            // saveChanges();
+            // }
+            // });
             this.getHost().markForUpdate();
         }
     }
@@ -259,7 +300,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     private boolean isCapacitorFull() {
-        return _internalCapacitor >= _internalCapacitorMax;
+        return getInternalCapacitor() >= getInternalCapacitorMax();
     }
 
     private boolean canWork() {
@@ -310,101 +351,133 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         if (!isGridReady() || (!canWork() && !isCapacitorFull())) {
             return TickRateModulation.SLEEP;
         }
-
+        TickRateModulation tickRate = TickRateModulation.IDLE;
         var grid = gridNode.getGrid();
         if (!isCapacitorFull()) {
-            var energyService = grid.getEnergyService();
-            var availablePower = energyService.getStoredPower();
-            var missingPower = _internalCapacitorMax - _internalCapacitor;
-            var powerRequest = Math.min(Math.min(_internalCapacitorChargeRate * ticksElapsed, missingPower),
-                    availablePower);
-            var extracted = energyService.extractAEPower(powerRequest, Actionable.MODULATE, PowerMultiplier.ONE);
-            if (extracted > 0) {
-                _internalCapacitor += extracted;
-                saveChanges();
-            }
-        }
-        if (canWork()) {
-            var detected = detectEntities();
-            if (detected != null && !detected.isEmpty()) {
-                for (var entity : detected) {
-                    logger.info("Detected entity: {}", entity);
-                }
-                if (this._internalCapacitor == this._internalCapacitorMax) {
-
-                    // this.teleporterLocations
-                    // .ifPresent(cap -> {
-                    // cap.swap(_singularityFrequency, 1);
-                    // });
-                    // if (teleporters.size() == 2) {
-                    // var teloporterA = teleporters.get(0);
-                    // var teloporterB = teleporters.get(1);
-
-                    // var levelA = this.getLevel().getServer().getLevel(
-                    // ResourceKey.create(Registries.DIMENSION, new
-                    // ResourceLocation(teloporterA.dimension)));
-                    // var levelB = this.getLevel().getServer().getLevel(
-                    // ResourceKey.create(Registries.DIMENSION, new
-                    // ResourceLocation(teloporterB.dimension)));
-
-                    // final AABB srcBox = new AABB(teloporterA.position.getX(),
-                    // teloporterA.position.getY(),
-                    // teloporterA.position.getZ(), teloporterA.position.getX(),
-                    // teloporterA.position.getY(),
-                    // teloporterA.position.getZ());
-                    // final AABB destBox = new AABB(teloporterB.position.getX(),
-                    // teloporterB.position.getY(),
-                    // teloporterB.position.getZ(), teloporterB.position.getX(),
-                    // teloporterB.position.getY(),
-                    // teloporterB.position.getZ());
-
-                    // final CachedPlane cSrc = new CachedPlane(levelA, teloporterA.position.getX(),
-                    // teloporterA.position.getY(), teloporterA.position.getZ(),
-                    // teloporterA.position.getX(),
-                    // teloporterA.position.getY(), teloporterA.position.getZ());
-                    // final CachedPlane cDest = new CachedPlane(levelB,
-                    // teloporterB.position.getX(),
-                    // teloporterB.position.getY(), teloporterB.position.getZ(),
-                    // teloporterB.position.getX(),
-                    // teloporterB.position.getY(), teloporterB.position.getZ());
-
-                    // var loadedSrcChunks = loadEntityChunksSynchronously(levelA, srcBox);
-                    // var loadedDestChunks = loadEntityChunksSynchronously(levelB, dstBox);
-
-                    // try {
-                    // Method swap = CachedPlane.class.getDeclaredMethod("swap", CachedPlane.class);
-                    // swap.setAccessible(true);
-                    // swap.invoke(cSrc, cDest);
-                    // } catch (NoSuchMethodException e) {
-                    // e.printStackTrace();
-                    // } catch (IllegalAccessException e) {
-                    // e.printStackTrace();
-                    // } catch (InvocationTargetException e) {
-                    // e.printStackTrace();
-                    // }
-
-                    // SpatialStorageHelper.getInstance().swapRegions(levelA,
-                    // teloporterA.position.getX(), teloporterA.position.getY(),
-                    // teloporterA.position.getZ(),
-                    // levelB, teloporterB.position.getX(), teloporterB.position.getY(),
-                    // teloporterB.position.getZ(), 1, 1, 1);
-                    // }
-
-                    this._internalCapacitor = 0;
-                    saveChanges();
-                    if (!this.isClientSide()) {
-                        //
-
-                    }
-
-                }
-                return TickRateModulation.URGENT;
+            if (!_isCharging) {
+                _isCharging = true;
+                tickRate = TickRateModulation.URGENT;
             } else {
-                logger.info("No entities detected.");
-                return isCapacitorFull() ? TickRateModulation.IDLE : TickRateModulation.URGENT;
+                var currentPower = getInternalCapacitor();
+                var maxPower = getInternalCapacitorMax();
+                var requiredPower = maxPower - currentPower;
+                var energyService = grid.getEnergyService();
+                logger.info("currentPower: {}, maxPower: {}, requiredPower: {}, ticksElapsed: {}", currentPower,
+                        maxPower,
+                        requiredPower, ticksElapsed);
+
+                var powerRequest = Math.min(_internalCapacitorChargeRate * ticksElapsed, requiredPower);
+                logger.info("powerRequest: {}", powerRequest);
+                powerRequest = energyService.extractAEPower(powerRequest, Actionable.MODULATE, PowerMultiplier.ONE);
+                logger.info("powerRequest given: {}", powerRequest);
+                if (powerRequest > 0) {
+                    var requiredPowerInternal = _internalCapacitorMax - _internalCapacitor;
+                    if (requiredPowerInternal > 0) {
+                        var transfer = Math.min(powerRequest, requiredPowerInternal);
+                        _internalCapacitor += transfer;
+                        logger.info("_internalCapacitor + {}", transfer);
+                        powerRequest -= transfer;
+                        saveChanges();
+                    }
+                    if (powerRequest > 0) {
+                        chargeEnergyCell(powerRequest);
+                        logger.info("chargeEnergyCell + {}", powerRequest);
+                    }
+                }
+
+                if (!isCapacitorFull()) {
+                    tickRate = TickRateModulation.URGENT;
+                } else {
+                    _isCharging = false;
+                }
             }
         }
-        return TickRateModulation.URGENT;
+
+        return tickRate;
+        // if (canWork()) {
+        // var detected = detectEntities();
+        // if (detected != null && !detected.isEmpty()) {
+        // for (var entity : detected) {
+        // logger.info("Detected entity: {}", entity);
+        // }
+        // if (this._internalCapacitor == this._internalCapacitorMax) {
+
+        // // this.teleporterLocations
+        // // .ifPresent(cap -> {
+        // // cap.swap(_singularityFrequency, 1);
+        // // });
+        // // if (teleporters.size() == 2) {
+        // // var teloporterA = teleporters.get(0);
+        // // var teloporterB = teleporters.get(1);
+
+        // // var levelA = this.getLevel().getServer().getLevel(
+        // // ResourceKey.create(Registries.DIMENSION, new
+        // // ResourceLocation(teloporterA.dimension)));
+        // // var levelB = this.getLevel().getServer().getLevel(
+        // // ResourceKey.create(Registries.DIMENSION, new
+        // // ResourceLocation(teloporterB.dimension)));
+
+        // // final AABB srcBox = new AABB(teloporterA.position.getX(),
+        // // teloporterA.position.getY(),
+        // // teloporterA.position.getZ(), teloporterA.position.getX(),
+        // // teloporterA.position.getY(),
+        // // teloporterA.position.getZ());
+        // // final AABB destBox = new AABB(teloporterB.position.getX(),
+        // // teloporterB.position.getY(),
+        // // teloporterB.position.getZ(), teloporterB.position.getX(),
+        // // teloporterB.position.getY(),
+        // // teloporterB.position.getZ());
+
+        // // final CachedPlane cSrc = new CachedPlane(levelA,
+        // teloporterA.position.getX(),
+        // // teloporterA.position.getY(), teloporterA.position.getZ(),
+        // // teloporterA.position.getX(),
+        // // teloporterA.position.getY(), teloporterA.position.getZ());
+        // // final CachedPlane cDest = new CachedPlane(levelB,
+        // // teloporterB.position.getX(),
+        // // teloporterB.position.getY(), teloporterB.position.getZ(),
+        // // teloporterB.position.getX(),
+        // // teloporterB.position.getY(), teloporterB.position.getZ());
+
+        // // var loadedSrcChunks = loadEntityChunksSynchronously(levelA, srcBox);
+        // // var loadedDestChunks = loadEntityChunksSynchronously(levelB, dstBox);
+
+        // // try {
+        // // Method swap = CachedPlane.class.getDeclaredMethod("swap",
+        // CachedPlane.class);
+        // // swap.setAccessible(true);
+        // // swap.invoke(cSrc, cDest);
+        // // } catch (NoSuchMethodException e) {
+        // // e.printStackTrace();
+        // // } catch (IllegalAccessException e) {
+        // // e.printStackTrace();
+        // // } catch (InvocationTargetException e) {
+        // // e.printStackTrace();
+        // // }
+
+        // // SpatialStorageHelper.getInstance().swapRegions(levelA,
+        // // teloporterA.position.getX(), teloporterA.position.getY(),
+        // // teloporterA.position.getZ(),
+        // // levelB, teloporterB.position.getX(), teloporterB.position.getY(),
+        // // teloporterB.position.getZ(), 1, 1, 1);
+        // // }
+
+        // this._internalCapacitor = 0;
+        // saveChanges();
+        // if (!this.isClientSide()) {
+        // //
+
+        // }
+
+        // }
+        // return TickRateModulation.URGENT;
+        // } else {
+        // logger.info("No entities detected.");
+        // return isCapacitorFull() ? TickRateModulation.IDLE :
+        // TickRateModulation.URGENT;
+        // }
+        // }
+        // return TickRateModulation.URGENT;
     }
 
     private void wakeup() {
@@ -437,14 +510,20 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         if (inv == this._singularityInv) {
             this.handleSingularityInvetoryChange();
             this.getHost().markForUpdate();
+            saveChanges();
         }
         if (inv == this._eneregyInv) {
             this.handleEnergyInvetoryChange();
             this.getHost().markForUpdate();
+            if (!isCapacitorFull()) {
+                this.wakeup();
+            }
+            saveChanges();
         }
         if (inv == this._storageInv) {
             this.handleStorageInvetoryChange();
             this.getHost().markForUpdate();
+            saveChanges();
         }
     }
 
@@ -536,8 +615,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         _eneregyInv.writeToNBT(data, "energyInv");
         _storageInv.writeToNBT(data, "storageInv");
         data.putDouble("internalCapacitor", _internalCapacitor);
-        data.putDouble("internalCapacitorMax", _internalCapacitorMax);
-        data.putDouble("internalCapacitorChargeRate", _internalCapacitorChargeRate);
     }
 
     public void readFromNBT(CompoundTag data) {
@@ -550,8 +627,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             _eneregyInv.readFromNBT(data, "energyInv");
             _storageInv.readFromNBT(data, "storageInv");
             _internalCapacitor = data.getDouble("internalCapacitor");
-            _internalCapacitorMax = data.getDouble("internalCapacitorMax");
-            _internalCapacitorChargeRate = data.getDouble("internalCapacitorChargeRate");
+            if (_internalCapacitor > _internalCapacitorMax) {
+                _internalCapacitor = _internalCapacitorMax;
+            }
         } finally {
             _isLoading = false;
         }

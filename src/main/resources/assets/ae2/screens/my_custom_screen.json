@@ -19,20 +19,19 @@
       "left": 50,
       "top": 16
     },
-    "STORAGE":{
+    "PROCESSING_OUTPUTS":{
       "left": 110,
       "top": 16
     },
-    "PROCESSING_OUTPUTS":{
+    "STORAGE":{
       "left": 130,
       "top": 16
     }
-    
   },
   "text": {
     "link_status": {
       "text": {
-        "translate": "gui.ae2.Linked",
+        "translate": "gui.ae_quantum.Linked",
         "color": "#006600"
       },
       "position": {
@@ -46,7 +45,15 @@
   "images": {
     "energyBar": {
       "texture": "guis/quantum_teleporter.png",
-      "srcRect": [178, 25, 6, 18]
+      "srcRect": [180, 0, 6, 18]
+    },
+    "energyBarBg": {
+      "texture": "guis/quantum_teleporter.png",
+      "srcRect": [188, 0, 6, 18]
+    },
+    "slotBg": {
+      "texture": "guis/quantum_teleporter.png",
+      "srcRect": [180, 18, 18, 19]
     }
   },
   "widgets": {
@@ -54,13 +61,38 @@
       "left": 128,
       "top": 52
     },
+    "energyBarBgThis": {
+      "left": 67,
+      "top": 15
+    },
     "energyBarThis": {
-      "left": 163,
-      "top": 25
+      "left": 67,
+      "top": 15
+    },
+    "energyBarBgOther": {
+      "left": 103,
+      "top": 15
     },
     "energyBarOther": {
-      "left": 63,
-      "top": 25
+      "left": 103,
+      "top": 15
+    },
+    
+    "energySlotBg": {
+      "left": 49,
+      "top": 14
+    },
+    "energySlotBgOther": {
+      "left": 109,
+      "top": 14
+    },
+    "storageSlotBg": {
+      "left": 29,
+      "top": 14
+    },
+    "storageSlotBgOther": {
+      "left": 129,
+      "top": 14
     }
   }
 }
