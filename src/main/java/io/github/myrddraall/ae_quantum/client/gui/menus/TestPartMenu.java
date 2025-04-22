@@ -12,14 +12,11 @@ import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.slot.RestrictedInputSlot;
 import appeng.util.ConfigInventory;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.FrequencyStatus;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.parts.TestPart;
-
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 public class TestPartMenu extends UpgradeableMenu<TestPart> {
@@ -50,7 +47,7 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
     public double internalCapacitorChargeRateOther = 0;
 
     @GuiSync(16)
-    public FrequencyStatus linkStatus = FrequencyStatus.EMPTY;
+    public LinkStatus linkStatus = LinkStatus.EMPTY;
 
     private final ConfigInventory otherInventory = ConfigInventory.configTypes(3, this::onConfigurationChanged);
 
@@ -95,7 +92,7 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
         this.addSlot(
                 new ReadOnlySlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, configWrapped, 1),
                 SlotSemantics.PROCESSING_OUTPUTS);
-               
+
     }
 
     public void onConfigurationChanged() {

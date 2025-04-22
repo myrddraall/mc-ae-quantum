@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.data.TeleporterPads;
+package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import io.github.myrddraall.ae_quantum.AEQMod;
 import net.minecraft.resources.ResourceLocation;
@@ -13,21 +13,21 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber
-public class InitTeleporterPadCapability {
+public class InitTeleporterCapability {
 
-    public static final Capability<TeleporterPadCapability> TELEPORTER_PAD_CAPABILITY = CapabilityManager
+    public static final Capability<TeleporterCapability> TELEPORTER_PAD_CAPABILITY = CapabilityManager
             .get(new CapabilityToken<>() {
             });
 
     @SubscribeEvent
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.register(TeleporterPadCapability.class);
+        event.register(TeleporterCapability.class);
     }
 
     @SubscribeEvent
     public static void attachCapabilities(AttachCapabilitiesEvent<Level> event) {
         if (event.getObject() instanceof ServerLevel serverLevel) {
-            event.addCapability(new ResourceLocation(AEQMod.MODID, "teleporter_pad_data"),
+            event.addCapability(new ResourceLocation(AEQMod.MODID, "teleporter_data"),
                     new TeleporterPadCapabilityProvider(serverLevel));
         }
     }

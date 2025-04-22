@@ -42,11 +42,11 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.FrequencyStatus;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.ITeleporterPad;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.InitTeleporterPadCapability;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.TeleporterPad;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.TeleporterPadCapability;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterPad;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapability;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterCapability;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterSide;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -190,10 +190,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         super.removeFromWorld();
     }
 
-    private LazyOptional<TeleporterPadCapability> getTeleporterPadCapability() {
+    private LazyOptional<TeleporterCapability> getTeleporterPadCapability() {
         Level level = this.getLevel();
         if (level != null) {
-            return level.getCapability(InitTeleporterPadCapability.TELEPORTER_PAD_CAPABILITY);
+            return level.getCapability(InitTeleporterCapability.TELEPORTER_PAD_CAPABILITY);
         }
         return LazyOptional.empty();
     }
@@ -583,7 +583,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private static class EntangledSingularityFilter implements IAEItemFilter {
         @Override
         public boolean allowInsert(InternalInventory inv, int slot, ItemStack stack) {
-            return TeleporterPad.frequencyFromSingularity(stack) != 0;
+            return TeleporterSide.frequencyFromSingularity(stack) != 0;
         }
     }
 
@@ -651,19 +651,19 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     @Override
-    public void onTeleporterLinkUpdated(@Nullable TeleporterPad other) {
+    public void onTeleporterLinkUpdated(@Nullable TeleporterSide other) {
 
         logger.info("onTeleporterLinkUpdated: {} - {}", other, this.getHost().getLocation());
     }
 
-    public FrequencyStatus getTeleporterLinkStatus() {
+    public LinkStatus getTeleporterLinkStatus() {
         return getTeleporterPadCapability()
-                .map(cap -> cap.getTeleporterPad(_teleporterId) == null ? FrequencyStatus.EMPTY
+                .map(cap -> cap.getTeleporterPad(_teleporterId) == null ? LinkStatus.EMPTY
                         : cap.getTeleporterPad(_teleporterId).getLinkStatus())
-                .orElse(FrequencyStatus.EMPTY);
+                .orElse(LinkStatus.EMPTY);
     }
 
-    public TeleporterPad getOtherSideTeleporterPad() {
+    public TeleporterSide getOtherSideTeleporterPad() {
         return getTeleporterPadCapability()
                 .filter(cap -> cap.getTeleporterPad(_teleporterId) != null)
                 .map(cap -> cap.getTeleporterPad(_teleporterId).getOtherSide())

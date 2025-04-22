@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.data.TeleporterPads;
+package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import java.util.Date;
 
@@ -18,8 +18,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public class TeleporterPad {
-    private static final Logger logger = LoggerFactory.getLogger(TeleporterPad.class);
+public class TeleporterSide {
+    private static final Logger logger = LoggerFactory.getLogger(TeleporterSide.class);
     public static final String SIGNULARITY_FREQUENCY = "freq";
     private static int _seed = 0;
 
@@ -47,12 +47,12 @@ public class TeleporterPad {
     private Direction _side = Direction.UP;
     private ITeleporterPad _pad = null;
 
-    public TeleporterPad(ServerLevel overworld, CompoundTag tag) {
+    public TeleporterSide(ServerLevel overworld, CompoundTag tag) {
         this._overworld = overworld;
         this.deserializeNBT(tag);
     }
 
-    public TeleporterPad(ServerLevel overworld, ITeleporterPad pad) {
+    public TeleporterSide(ServerLevel overworld, ITeleporterPad pad) {
         this._overworld = overworld;
         var id = pad.getTeleporterId();
         _id = id == 0 ? getNewId() : id;
@@ -96,8 +96,8 @@ public class TeleporterPad {
         return _pad;
     }
 
-    private TeleporterPadCapability getData() {
-        return TeleporterPadCapability.get(_overworld);
+    private TeleporterCapability getData() {
+        return TeleporterCapability.get(_overworld);
     }
 
     private void markDirty() {
@@ -108,19 +108,19 @@ public class TeleporterPad {
         return _id;
     }
 
-    public FrequencyStatus setFrequency(long newFrequency) {
+    public LinkStatus setFrequency(long newFrequency) {
         var oldFrequency = this._frequency;
         if (oldFrequency != newFrequency) {
 
             var newStatus = checkNewFrequencyStatus(newFrequency, this._id);
-            if (newStatus == FrequencyStatus.ERROR_FULL) {
+            if (newStatus == LinkStatus.ERROR_FULL) {
                 logger.error("Error: Teleporter pad: " + getId() + " cannot be linked to frequency: " + newFrequency
                         + ", too many pads on this frequency.");
                 return newStatus;
             }
-            var oldStatus = getFrequencyStatus(oldFrequency);
+            var oldStatus = getLinkStatus(oldFrequency);
             
-            if (oldFrequency != 0 && oldStatus == FrequencyStatus.LINKED) {
+            if (oldFrequency != 0 && oldStatus == LinkStatus.LINKED) {
                 var otherPad = getOtherSide();
                 if (otherPad != null) {
                     otherPad.updateLink();
@@ -129,7 +129,7 @@ public class TeleporterPad {
 
             this._frequency = newFrequency;
 
-            if (newStatus == FrequencyStatus.LINKED) {
+            if (newStatus == LinkStatus.LINKED) {
                 var otherPad = getOtherSide();
                 if (otherPad != null) {
                     otherPad.updateLink();
@@ -138,11 +138,11 @@ public class TeleporterPad {
             this.updateLink();
             markDirty();
         }
-        return getFrequencyStatus(newFrequency);
+        return getLinkStatus(newFrequency);
     }
 
-    public TeleporterPad getOtherSide() {
-        return getData().getTeleporterPadsOnFrequncy(_frequency).stream().filter(pad -> pad.getId() != _id).findFirst()
+    public TeleporterSide getOtherSide() {
+        return getData().getTeleporterSidesOnFrequncy(_frequency).stream().filter(pad -> pad.getId() != _id).findFirst()
                 .orElse(null);
     }
 
@@ -165,37 +165,37 @@ public class TeleporterPad {
         this.getPad().onTeleporterLinkUpdated(this.getOtherSide());
     }
 
-    private FrequencyStatus getFrequencyStatus(long frequency) {
-        var pads = getData().getTeleporterPadsOnFrequncy(frequency);
+    private LinkStatus getLinkStatus(long frequency) {
+        var pads = getData().getTeleporterSidesOnFrequncy(frequency);
         switch (pads.size()) {
             case 0:
-                return FrequencyStatus.EMPTY;
+                return LinkStatus.EMPTY;
             case 1:
-                return FrequencyStatus.HALF;
+                return LinkStatus.HALF;
             default:
-                return FrequencyStatus.LINKED;
+                return LinkStatus.LINKED;
         }
     }
 
-    public FrequencyStatus getLinkStatus(){
-        return getFrequencyStatus(_frequency);
+    public LinkStatus getLinkStatus(){
+        return getLinkStatus(_frequency);
     }
 
-    private FrequencyStatus checkNewFrequencyStatus(long frequency, long padId) {
+    private LinkStatus checkNewFrequencyStatus(long frequency, long padId) {
         if (frequency == 0) {
-            return FrequencyStatus.EMPTY;
+            return LinkStatus.EMPTY;
         }
-        var pads = getData().getTeleporterPadsOnFrequncy(frequency);
+        var pads = getData().getTeleporterSidesOnFrequncy(frequency);
         if (pads.stream().anyMatch(pad -> pad.getId() == padId)) {
-            return getFrequencyStatus(frequency);
+            return getLinkStatus(frequency);
         }
         switch (pads.size()) {
             case 0:
-                return FrequencyStatus.HALF;
+                return LinkStatus.HALF;
             case 1:
-                return FrequencyStatus.LINKED;
+                return LinkStatus.LINKED;
             default:
-                return FrequencyStatus.ERROR_FULL;
+                return LinkStatus.ERROR_FULL;
         }
     }
 

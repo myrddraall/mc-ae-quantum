@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.data.TeleporterPads;
+package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import javax.annotation.Nullable;
 
@@ -13,7 +13,7 @@ public interface ITeleporterPad {
     ItemStack getTeleporterSingularity();
     ItemStack getTeleporterEnergyCell();
     ItemStack getTeleporterStorageCell();
-    void onTeleporterLinkUpdated(@Nullable TeleporterPad other);
+    void onTeleporterLinkUpdated(@Nullable TeleporterSide other);
     double getInternalCapacitor();
     double getInternalCapacitorMax();
     double getInternalCapacitorChargeRate();

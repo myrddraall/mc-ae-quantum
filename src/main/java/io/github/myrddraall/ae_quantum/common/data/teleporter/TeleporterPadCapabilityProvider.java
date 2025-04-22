@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.data.TeleporterPads;
+package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -13,14 +13,14 @@ import net.minecraftforge.common.util.LazyOptional;
 public class TeleporterPadCapabilityProvider implements ICapabilityProvider {
     // private static final Logger logger = LoggerFactory.getLogger(TeleporterPadCapabilityProvider.class);
 
-    private TeleporterPadCapability data;
-    private final LazyOptional<TeleporterPadCapability> optional;
+    private TeleporterCapability data;
+    private final LazyOptional<TeleporterCapability> optional;
 
     public TeleporterPadCapabilityProvider(ServerLevel level) {
         this.optional = LazyOptional.of(() -> {
             if (this.data == null) {
                 var overworld = level.getServer().getLevel(Level.OVERWORLD);
-                this.data = TeleporterPadCapability.get(overworld);
+                this.data = TeleporterCapability.get(overworld);
             }
             return this.data;
         });
@@ -30,7 +30,7 @@ public class TeleporterPadCapabilityProvider implements ICapabilityProvider {
     @Override
     @SuppressWarnings("null")
     public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
-        return cap == InitTeleporterPadCapability.TELEPORTER_PAD_CAPABILITY ? optional.cast() : LazyOptional.empty();
+        return cap == InitTeleporterCapability.TELEPORTER_PAD_CAPABILITY ? optional.cast() : LazyOptional.empty();
     }
 
 }

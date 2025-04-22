@@ -12,7 +12,7 @@ import appeng.util.Platform;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.BlitterWidget;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.ProgressBarWithTooltipFix;
-import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.FrequencyStatus;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.localization.GuiText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -84,20 +84,20 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
     @Override
     protected void updateBeforeRender() {
         super.updateBeforeRender();
-        setTextHidden("link_status", menu.linkStatus != FrequencyStatus.LINKED);
+        setTextHidden("link_status", menu.linkStatus != LinkStatus.LINKED);
         updateOtherSideGui();
         updateProgressBars();
     }
 
     private void updateOtherSideGui() {
-        if (menu.linkStatus != FrequencyStatus.LINKED) {
+        if (menu.linkStatus != LinkStatus.LINKED) {
             energyBarBgOther.visible = false;
             energyBarOther.visible = false;
             energySlotBgOther.visible = false;
             storageSlotBgOther.visible = false;
             this.setSlotsHidden(SlotSemantics.PROCESSING_OUTPUTS, true);
             this.setSlotsHidden(SlotSemantics.STORAGE, true);
-        }else{
+        } else {
             energyBarBgOther.visible = true;
             energyBarOther.visible = true;
             energySlotBgOther.visible = true;
