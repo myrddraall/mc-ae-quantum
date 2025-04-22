@@ -6,16 +6,14 @@ import org.slf4j.LoggerFactory;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.widgets.ProgressBar;
-import appeng.menu.SlotSemantic;
 import appeng.menu.SlotSemantics;
 import appeng.menu.interfaces.IProgressProvider;
-import appeng.menu.slot.RestrictedInputSlot;
 import appeng.util.Platform;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.BlitterWidget;
+import io.github.myrddraall.ae_quantum.client.gui.widgets.ProgressBarWithTooltipFix;
 import io.github.myrddraall.ae_quantum.common.data.TeleporterPads.FrequencyStatus;
 import io.github.myrddraall.ae_quantum.common.localization.GuiText;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -53,7 +51,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         energyBarBgOther = new BlitterWidget(style.getImage("energyBarBg"));
         widgets.add("energyBarBgOther", energyBarBgOther);
 
-        energyBarThis = new ProgressBar(new IProgressProvider() {
+        energyBarThis = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
                 return (int) menu.internalCapacitor;
@@ -66,7 +64,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarThis", energyBarThis);
 
-        energyBarOther = new ProgressBar(new IProgressProvider() {
+        energyBarOther = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
                 return (int) menu.internalCapacitorOther;
