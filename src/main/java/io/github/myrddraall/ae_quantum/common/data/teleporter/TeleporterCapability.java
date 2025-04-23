@@ -33,22 +33,23 @@ public class TeleporterCapability extends SavedData {
 
     @Override
     public CompoundTag save(@Nonnull CompoundTag tag) {
-        for (Map.Entry<Long, TeleporterSide> entry : _teleporterSides.entrySet()) {
-            tag.put(entry.getKey().toString(), entry.getValue().serializeNBT());
-            logger.info("Saving teleporter side with ID: " + entry.getKey() + " and frequency: "
-                    + entry.getValue().getFrequency());
-        }
+        // for (Map.Entry<Long, TeleporterSide> entry : _teleporterSides.entrySet()) {
+        // tag.put(entry.getKey().toString(), entry.getValue().serializeNBT());
+        // logger.info("Saving teleporter side with ID: " + entry.getKey() + " and
+        // frequency: "
+        // + entry.getValue().getFrequency());
+        // }
         return tag;
     }
 
     public static TeleporterCapability load(ServerLevel level, CompoundTag tag) {
-
         TeleporterCapability data = new TeleporterCapability(level);
-        for (String key : tag.getAllKeys()) {
-            TeleporterSide pad = new TeleporterSide(level, tag.getCompound(key));
-            data._teleporterSides.put(pad.getId(), pad);
-            logger.info("Loaded teleporter side with ID: " + pad.getId() + " and frequency: " + pad.getFrequency());
-        }
+        // for (String key : tag.getAllKeys()) {
+        // TeleporterSide pad = new TeleporterSide(level, tag.getCompound(key));
+        // data._teleporterSides.put(pad.getId(), pad);
+        // logger.info("Loaded teleporter side with ID: " + pad.getId() + " and
+        // frequency: " + pad.getFrequency());
+        // }
         return data;
     }
 

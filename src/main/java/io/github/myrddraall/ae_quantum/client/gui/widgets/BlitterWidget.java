@@ -8,26 +8,27 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
-public class BlitterWidget extends AbstractWidget{
+public class BlitterWidget extends AbstractWidget {
     private final Blitter background;
 
-     public BlitterWidget(Blitter background) {
+    public BlitterWidget(Blitter background) {
         super(0, 0, background.getSrcWidth(), background.getSrcHeight(), Component.empty());
         this.background = background;
+        this.active = false;
     }
 
-
     @Override
-    protected void renderWidget(@Nonnull GuiGraphics api,  int mouseX, int mouseY, float partialTicks) {
+    protected void renderWidget(@Nonnull GuiGraphics api, int mouseX, int mouseY, float partialTicks) {
         if (this.visible) {
             int x = this.getX();
             int y = this.getY();
-            background.dest(x,y);
+            background.dest(x, y);
             background.blit(api);
         }
     }
 
     @Override
-    protected void updateWidgetNarration(@Nonnull NarrationElementOutput arg0) {}
-    
+    protected void updateWidgetNarration(@Nonnull NarrationElementOutput arg0) {
+    }
+
 }

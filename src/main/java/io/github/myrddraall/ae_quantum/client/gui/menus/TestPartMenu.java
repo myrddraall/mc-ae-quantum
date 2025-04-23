@@ -3,7 +3,6 @@ package io.github.myrddraall.ae_quantum.client.gui.menus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import appeng.api.inventories.InternalInventory;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.menu.SlotSemantics;
@@ -12,12 +11,12 @@ import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.slot.RestrictedInputSlot;
 import appeng.util.ConfigInventory;
+import io.github.myrddraall.ae_quantum.client.gui.slots.RestrictedSlot;
+import io.github.myrddraall.ae_quantum.client.gui.slots.ViewOnlySlot;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.parts.TestPart;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.ItemStack;
 
 public class TestPartMenu extends UpgradeableMenu<TestPart> {
     private static final Logger logger = LoggerFactory.getLogger(TestPartMenu.class);
@@ -51,22 +50,6 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
 
     private final ConfigInventory otherInventory = ConfigInventory.configTypes(3, this::onConfigurationChanged);
 
-    public class ReadOnlySlot extends RestrictedInputSlot {
-        public ReadOnlySlot(PlacableItemType valid, InternalInventory inv, int invSlot) {
-            super(valid, inv, invSlot);
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return false;
-        }
-
-        @Override
-        public boolean mayPickup(Player player) {
-            return false;
-        }
-    }
-
     public TestPartMenu(MenuType<TestPartMenu> menuType, int id, Inventory ip, TestPart host) {
         super(menuType, id, ip, host);
         this._quantumTeleporter = host;
@@ -78,19 +61,20 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
                 SlotSemantics.MACHINE_INPUT);
 
         this.addSlot(
-                new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT, host.getStorageInv(),
+                new RestrictedSlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT, host.getStorageInv(),
                         0),
                 SlotSemantics.STORAGE_CELL);
-        this.addSlot(new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, host.getEnergyInv(), 0),
+        this.addSlot(
+                new RestrictedSlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, host.getEnergyInv(), 0),
                 SlotSemantics.PROCESSING_INPUTS);
 
         var configWrapped = otherInventory.createMenuWrapper();
 
         this.addSlot(
-                new ReadOnlySlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT, configWrapped, 0),
+                new ViewOnlySlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT, configWrapped, 0),
                 SlotSemantics.STORAGE);
         this.addSlot(
-                new ReadOnlySlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, configWrapped, 1),
+                new ViewOnlySlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, configWrapped, 1),
                 SlotSemantics.PROCESSING_OUTPUTS);
 
     }
