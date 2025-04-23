@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 
 public enum GuiText implements LocalizationEnum {
     Linked("Linked"),
+    TeleporterPads("Teleporter Pads"),
     PowerAmountTooltip("%s / %s"),
     PowerRateTooltip("Rate: %s");
     // AEPerTick("A");

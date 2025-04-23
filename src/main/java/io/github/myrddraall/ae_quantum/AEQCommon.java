@@ -3,15 +3,18 @@ package io.github.myrddraall.ae_quantum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import appeng.core.AELog;
 import io.github.myrddraall.ae_quantum.common.AEQAEParts;
 import io.github.myrddraall.ae_quantum.common.AEQBlocks;
 import io.github.myrddraall.ae_quantum.common.AEQCreativeTabs;
 import io.github.myrddraall.ae_quantum.common.AEQItems;
+import io.github.myrddraall.ae_quantum.init.InitUpdrades;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -46,6 +49,9 @@ public class AEQCommon {
         _itemRegistry.register(modEventBus);
         _tabRegistry.register(modEventBus);
 
+        modEventBus.addListener(this::commonSetup);
+
+
         // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class, new Capability.IStorage<TeleporterPadCapability>() {
         //     @Override
         //     public CompoundTag writeNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side) {
@@ -60,18 +66,15 @@ public class AEQCommon {
 
     }
 
-    public void setup() {
-        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class);
-        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class, new Capability.IStorage<TeleporterPadCapability>() {
-        //     @Override
-        //     public CompoundTag writeNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side) {
-        //         return instance.serializeNBT();
-        //     }
+    private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(this::postRegistrationInitialization).whenComplete((res, err) -> {
+            if (err != null) {
+                logger.error("Fialed to run postRegistrationInitialization", err);
+            }
+        });
+    }
 
-        //     @Override
-        //     public void readNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side, CompoundTag nbt) {
-        //         instance.deserializeNBT(nbt);
-        //     }
-        // });
+    public void postRegistrationInitialization() {
+        InitUpdrades.initialize();
     }
 }

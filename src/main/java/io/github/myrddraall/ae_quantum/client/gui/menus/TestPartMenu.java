@@ -76,7 +76,8 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
         this.addSlot(
                 new ViewOnlySlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, configWrapped, 1),
                 SlotSemantics.PROCESSING_OUTPUTS);
-
+                
+                
     }
 
     public void onConfigurationChanged() {

@@ -7,6 +7,7 @@ import io.github.myrddraall.ae_quantum.common.AEQAEParts;
 import io.github.myrddraall.ae_quantum.common.AEQBlocks;
 import io.github.myrddraall.ae_quantum.common.AEQItems;
 import io.github.myrddraall.ae_quantum.common.AEQMenus;
+import io.github.myrddraall.ae_quantum.init.InitUpdrades;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 
