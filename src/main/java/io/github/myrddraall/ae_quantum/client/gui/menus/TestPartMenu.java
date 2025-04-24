@@ -3,8 +3,11 @@ package io.github.myrddraall.ae_quantum.client.gui.menus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import appeng.api.config.RedstoneMode;
+import appeng.api.config.Settings;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
+import appeng.api.util.IConfigManager;
 import appeng.menu.SlotSemantics;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.MenuTypeBuilder;
@@ -48,11 +51,16 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
     @GuiSync(16)
     public LinkStatus linkStatus = LinkStatus.EMPTY;
 
-    private final ConfigInventory otherInventory = ConfigInventory.configTypes(3, this::onConfigurationChanged);
+    @GuiSync(17)
+    public RedstoneMode rsRecieveMode;
+
+    private final ConfigInventory otherInventory = ConfigInventory.configTypes(3, () -> {
+    });
 
     public TestPartMenu(MenuType<TestPartMenu> menuType, int id, Inventory ip, TestPart host) {
         super(menuType, id, ip, host);
         this._quantumTeleporter = host;
+
         logger.info("TestPartMenu created: {} {}", menuType, host);
 
         this.addSlot(
@@ -76,12 +84,21 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
         this.addSlot(
                 new ViewOnlySlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL, configWrapped, 1),
                 SlotSemantics.PROCESSING_OUTPUTS);
-                
-                
+
     }
 
-    public void onConfigurationChanged() {
-        // config.
+    @Override
+    protected void loadSettingsFromHost(IConfigManager cm) {
+        this.setRedStoneMode(cm.getSetting(Settings.REDSTONE_CONTROLLED));
+        this.setRedStoneRecieveMode(cm.getSetting(Settings.REDSTONE_EMITTER));
+    }
+
+    public RedstoneMode getRedStoneRecieveMode() {
+        return this.rsRecieveMode;
+    }
+
+    public void setRedStoneRecieveMode(RedstoneMode rsMode) {
+        this.rsRecieveMode = rsMode;
     }
 
     @Override

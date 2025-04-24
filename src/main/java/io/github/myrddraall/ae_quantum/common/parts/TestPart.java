@@ -67,8 +67,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     @PartModels
     private static final IPartModel MODELS = new PartModel(AppEng.makeId("part/energy_acceptor"));
 
-    // private final IActionSource actionSource = new MachineSource(this);
     private final TickRates _tickRates = TickRates.AnnihilationPlane;
+    private long _teleporterId = 0;
     private boolean _isLoading = false;
     private boolean _setChangedQueued = false;
     private boolean _isGridOnline = false;
@@ -77,14 +77,29 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private boolean _isCharging = false;
     private boolean _pendingRedstonePulse = false;
     private boolean _lastRedstoneState = false;
-    private long _teleporterId = 0;
 
     private final AppEngInternalInventory _singularityInv = new AppEngInternalInventory(this, 1, 1);
     private final AppEngInternalInventory _eneregyInv = new AppEngInternalInventory(this, 1, 1);
     private final AppEngInternalInventory _storageInv = new AppEngInternalInventory(this, 1, 1);
 
-    public AppEngInternalInventory getSingularityInv() {
+    public TestPart(IPartItem<?> partItem) {
+        super(partItem);
 
+        getMainNode()
+                .setFlags(GridFlags.REQUIRE_CHANNEL)
+                .setIdlePowerUsage(1.0)
+                .addService(IGridTickable.class, this);
+
+        getConfigManager().registerSetting(Settings.REDSTONE_CONTROLLED, RedstoneMode.IGNORE);
+        getConfigManager().registerSetting(Settings.REDSTONE_EMITTER, RedstoneMode.IGNORE);
+
+        _singularityInv.setFilter(new EntangledSingularityFilter());
+        _eneregyInv.setFilter(new EnegyCellFilter());
+        _storageInv.setFilter(new StorageCompomemtFilter());
+
+    }
+
+    public AppEngInternalInventory getSingularityInv() {
         return _singularityInv;
     }
 
@@ -139,20 +154,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         getHost().markForSave();
     }
 
-    public TestPart(IPartItem<?> partItem) {
-        super(partItem);
-
-        getMainNode()
-                .setFlags(GridFlags.REQUIRE_CHANNEL)
-                .setIdlePowerUsage(1.0)
-                .addService(IGridTickable.class, this);
-
-        getConfigManager().registerSetting(Settings.REDSTONE_CONTROLLED, RedstoneMode.IGNORE);
-        _singularityInv.setFilter(new EntangledSingularityFilter());
-        _eneregyInv.setFilter(new EnegyCellFilter());
-        _storageInv.setFilter(new StorageCompomemtFilter());
-
-    }
+    
 
     @Override
     public void onNeighborChanged(BlockGetter level, BlockPos pos, BlockPos neighbor) {
