@@ -10,7 +10,16 @@ public enum GuiText implements LocalizationEnum {
     Linked("Linked"),
     TeleporterPads("Teleporter Pads"),
     PowerAmountTooltip("%s / %s"),
-    PowerRateTooltip("Rate: %s");
+    PowerRateTooltip("Rate: %s"),
+
+    ScanOnPulse("Scan once per pulse"),
+    ScanWithSignal("Scan with signal"),
+    ScanWithoutSignal("Scan without signal"),
+    ScanContinuously("Scan continuously"),
+
+    RecieveWithSignal("Recieve with signal"),
+    RecieveWithoutSignal("Recieve without signal"),
+    RecieveContinuously("Recieve continuously");
     // AEPerTick("A");
 
     private final String baseName;

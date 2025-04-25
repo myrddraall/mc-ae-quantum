@@ -3,15 +3,9 @@ package io.github.myrddraall.ae_quantum.client.gui.screens;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import appeng.api.config.RedstoneMode;
-import appeng.api.config.Setting;
-import appeng.api.config.Settings;
-
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.widgets.ProgressBar;
-import appeng.client.gui.widgets.ServerSettingToggleButton;
-import appeng.client.gui.widgets.SettingToggleButton;
 import appeng.core.definitions.AEItems;
 import appeng.menu.SlotSemantics;
 import appeng.menu.interfaces.IProgressProvider;
@@ -19,10 +13,10 @@ import appeng.util.Platform;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.BlitterWidget;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.ProgressBarWithTooltipFix;
-import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterSendRedstoneToggleButton;
+import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterRecieveModeButton;
+import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterSendModeButton;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.localization.GuiText;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -37,8 +31,8 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
     private final BlitterWidget storageSlotBgOther;
     private final BlitterWidget energyBarBgThis;
     private final BlitterWidget energyBarBgOther;
-    private final TeleporterSendRedstoneToggleButton redstoneModeSend;
-    private final SettingToggleButton<RedstoneMode> redstoneModeRecieve;
+    private final TeleporterSendModeButton redstoneModeSend;
+    private final TeleporterRecieveModeButton redstoneModeRecieve;
 
     public TestPartScreen(TestPartMenu menu, Inventory playerInventory, Component title, ScreenStyle style) {
         super(menu, playerInventory, title, style);
@@ -88,34 +82,26 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarOther", energyBarOther);
 
-        this.redstoneModeSend = new TeleporterSendRedstoneToggleButton();
-        addToLeftToolbar(this.redstoneModeSend);
+        this.redstoneModeSend = new TeleporterSendModeButton();
+        addToLeftToolbar(redstoneModeSend);
 
-        this.redstoneModeRecieve = new ServerSettingToggleButton<>(
-                Settings.REDSTONE_EMITTER, RedstoneMode.LOW_SIGNAL);
-        addToLeftToolbar(this.redstoneModeRecieve);
+        this.redstoneModeRecieve = new TeleporterRecieveModeButton();
+
+        addToLeftToolbar(redstoneModeRecieve);
 
     }
 
     @Override
     protected void updateBeforeRender() {
         super.updateBeforeRender();
-        var redstoneSend = this.menu.getRedStoneMode();
-        var redstoneRecieve = this.menu.getRedStoneRecieveMode();
+        var redstoneSend = menu.getRedStoneMode();
+        var redstoneRecieve = menu.getRedStoneRecieveMode();
 
-        this.redstoneModeSend.set(redstoneSend);
-        this.redstoneModeRecieve.set(redstoneRecieve);
-        if(redstoneRecieve == RedstoneMode.LOW_SIGNAL) {
-            this.redstoneModeRecieve.setTooltip(Tooltip.create(GuiText.Linked.text()));
-        } else {
-            this.redstoneModeRecieve.setTooltip(Tooltip.create(GuiText.TeleporterPads.text()));
-            
-        }
+        redstoneModeSend.set(redstoneSend);
+        redstoneModeRecieve.set(redstoneRecieve);
 
-
-
-        this.redstoneModeSend.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
-        this.redstoneModeRecieve.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
+        redstoneModeSend.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
+        redstoneModeRecieve.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
 
         setTextHidden("link_status", menu.linkStatus != LinkStatus.LINKED);
 
@@ -129,15 +115,15 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
             energyBarOther.visible = false;
             energySlotBgOther.visible = false;
             storageSlotBgOther.visible = false;
-            this.setSlotsHidden(SlotSemantics.PROCESSING_OUTPUTS, true);
-            this.setSlotsHidden(SlotSemantics.STORAGE, true);
+            setSlotsHidden(SlotSemantics.PROCESSING_OUTPUTS, true);
+            setSlotsHidden(SlotSemantics.STORAGE, true);
         } else {
             energyBarBgOther.visible = true;
             energyBarOther.visible = true;
             energySlotBgOther.visible = true;
             storageSlotBgOther.visible = true;
-            this.setSlotsHidden(SlotSemantics.PROCESSING_OUTPUTS, false);
-            this.setSlotsHidden(SlotSemantics.STORAGE, false);
+            setSlotsHidden(SlotSemantics.PROCESSING_OUTPUTS, false);
+            setSlotsHidden(SlotSemantics.STORAGE, false);
         }
     }
 
@@ -160,7 +146,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
             tooltipOther = powerOther.append("\n").append(rateOther);
         }
 
-        this.energyBarThis.setFullMsg(tooltipThis);
-        this.energyBarOther.setFullMsg(tooltipOther);
+        energyBarThis.setFullMsg(tooltipThis);
+        energyBarOther.setFullMsg(tooltipOther);
     }
 }

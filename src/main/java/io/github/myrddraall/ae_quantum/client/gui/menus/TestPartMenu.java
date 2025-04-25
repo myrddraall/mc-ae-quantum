@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import appeng.api.config.RedstoneMode;
-import appeng.api.config.Settings;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.util.IConfigManager;
@@ -16,6 +15,7 @@ import appeng.menu.slot.RestrictedInputSlot;
 import appeng.util.ConfigInventory;
 import io.github.myrddraall.ae_quantum.client.gui.slots.RestrictedSlot;
 import io.github.myrddraall.ae_quantum.client.gui.slots.ViewOnlySlot;
+import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.parts.TestPart;
 import net.minecraft.world.entity.player.Inventory;
@@ -89,8 +89,8 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
 
     @Override
     protected void loadSettingsFromHost(IConfigManager cm) {
-        this.setRedStoneMode(cm.getSetting(Settings.REDSTONE_CONTROLLED));
-        this.setRedStoneRecieveMode(cm.getSetting(Settings.REDSTONE_EMITTER));
+        this.setRedStoneMode(cm.getSetting(AEQSettings.TELEPORTER_SEND_MODE));
+        this.setRedStoneRecieveMode(cm.getSetting(AEQSettings.TELEPORTER_RECIEVE_MODE));
     }
 
     public RedstoneMode getRedStoneRecieveMode() {
