@@ -45,7 +45,9 @@ import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterPad;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterCapability;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterSide;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterSideData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -62,25 +64,21 @@ import net.minecraftforge.common.util.LazyOptional;
 
 public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTickable, InternalInventoryHost {
 
+    private final TeleporterSideData _data = new TeleporterSideData();
+
     protected static final Logger logger = LogUtils.getLogger();
 
     @PartModels
     private static final IPartModel MODELS = new PartModel(AppEng.makeId("part/energy_acceptor"));
 
     private final TickRates _tickRates = TickRates.AnnihilationPlane;
-    private long _teleporterId = 0;
     private boolean _isLoading = false;
     private boolean _setChangedQueued = false;
     private boolean _isGridOnline = false;
     private boolean _isGidActive = false;
     private boolean _isGidPowered = false;
-    private boolean _isCharging = false;
     private boolean _pendingRedstonePulse = false;
     private boolean _lastRedstoneState = false;
-
-    private double _internalCapacitor = 0.0;
-    private double _internalCapacitorChargeRate = 100.0;
-    private double _internalCapacitorMax = 50000.0;
 
     private final AppEngInternalInventory _singularityInv = new AppEngInternalInventory(this, 1, 1);
     private final AppEngInternalInventory _eneregyInv = new AppEngInternalInventory(this, 1, 1);
@@ -122,17 +120,16 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         getTeleporterPadCapability().ifPresent(cap -> {
             // if the block isn't loaded then we it's do to unloading the chunk, so don't
             // remove the teleporter pad
-            if (_teleporterId == 0 || !getLevel().isLoaded(getBlockEntity().getBlockPos())) {
+            if (_data.id == 0 || !getLevel().isLoaded(getBlockEntity().getBlockPos())) {
                 return;
             }
-            cap.removeFromWorld(_teleporterId);
-            logger.info("TestPart removed: {} - {}", _teleporterId, getHost().getLocation());
-            _teleporterId = 0;
+            cap.removeFromWorld(_data.id);
+            logger.info("TestPart removed: {} - {}", _data.id, getHost().getLocation());
+            _data.id = 0;
             saveChanges();
         });
         super.removeFromWorld();
     }
-
 
     public AppEngInternalInventory getSingularityInv() {
         return _singularityInv;
@@ -146,20 +143,18 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         return _storageInv;
     }
 
-    
-
     public double getInternalCapacitor() {
         var item = _eneregyInv.getStackInSlot(0);
         if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
             var energyCell = (IAEItemPowerStorage) item.getItem();
             var currentPower = energyCell.getAECurrentPower(item);
-            return _internalCapacitor + currentPower;
+            return _data.internalCapacitorCharge + currentPower;
         }
-        return _internalCapacitor;
+        return _data.internalCapacitorCharge;
     }
 
     public double getInternalCapacitorChargeRate() {
-        return _internalCapacitorChargeRate;
+        return _data.internalCapacitorRate;
     }
 
     public double getInternalCapacitorMax() {
@@ -167,9 +162,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
             var energyCell = (IAEItemPowerStorage) item.getItem();
             var maxPower = energyCell.getAEMaxPower(item);
-            return _internalCapacitorMax + maxPower;
+            return _data.internalCapacitorMax + maxPower;
         }
-        return _internalCapacitorMax;
+        return _data.internalCapacitorMax;
     }
 
     private void chargeEnergyCell(double amount) {
@@ -184,21 +179,64 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         return getInternalCapacitor() >= getInternalCapacitorMax();
     }
 
-
-
-
-
-
-
-
-
-
-
     public void markForSave() {
         getHost().markForSave();
     }
 
-    
+    @Override
+    protected void onSettingChanged(IConfigManager manager, Setting<?> setting) {
+        super.onSettingChanged(manager, setting);
+        logger.info("Setting changed: {}: {}", setting.getName(), setting.getValue(manager));
+        updateRedstoneState();
+
+        if (isInPulseMode()) {
+            _lastRedstoneState = getHost().hasRedstone();
+        }
+    }
+
+    @Override
+    public void onChangeInventory(InternalInventory inv, int slot) {
+        if (inv == _singularityInv) {
+            handleSingularityInvetoryChange();
+            getHost().markForUpdate();
+            saveChanges();
+        }
+        if (inv == _eneregyInv) {
+            handleEnergyInvetoryChange();
+            getHost().markForUpdate();
+            if (!isCapacitorFull()) {
+                alertDevice();
+            }
+            saveChanges();
+        }
+        if (inv == _storageInv) {
+            handleStorageInvetoryChange();
+            getHost().markForUpdate();
+            saveChanges();
+        }
+    }
+
+    private void handleSingularityInvetoryChange() {
+        getTeleporterPadCapability().ifPresent(cap -> {
+            var pad = cap.getTeleporterPad(_data.id);
+            if (pad != null) {
+                pad.updateFrequency();
+            }
+        });
+    }
+
+    private void handleEnergyInvetoryChange() {
+        logger.info("Energy inventory changed: {}", _eneregyInv.getStackInSlot(0));
+    }
+
+    private void handleStorageInvetoryChange() {
+        logger.info("Storage inventory changed: {}", _storageInv.getStackInSlot(0));
+    }
+
+    @Override
+    protected int getUpgradeSlots() {
+        return 5;
+    }
 
     @Override
     public void onNeighborChanged(BlockGetter level, BlockPos pos, BlockPos neighbor) {
@@ -214,32 +252,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         } else {
             updateRedstoneState();
         }
-    }
-
-    @Override
-    protected void onSettingChanged(IConfigManager manager, Setting<?> setting) {
-        super.onSettingChanged(manager, setting);
-        logger.info("Setting changed: {}: {}", setting.getName(), setting.getValue(manager));
-        updateRedstoneState();
-
-        if (isInPulseMode()) {
-            _lastRedstoneState = getHost().hasRedstone();
-        }
-    }
-
-    @Override
-    protected int getUpgradeSlots() {
-        return 5;
-    }
-
-   
-
-    private LazyOptional<TeleporterCapability> getTeleporterPadCapability() {
-        Level level = getLevel();
-        if (level != null) {
-            return level.getCapability(InitTeleporterCapability.TELEPORTER_PAD_CAPABILITY);
-        }
-        return LazyOptional.empty();
     }
 
     @Override
@@ -306,13 +318,13 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
         getTeleporterPadCapability().ifPresent(cap -> {
             if (reason == IGridNodeListener.State.CHANNEL || reason == IGridNodeListener.State.POWER) {
-                if (_teleporterId == 0 && currentOnline && currentActive && currentPowered) {
+                if (_data.id == 0 && currentOnline && currentActive && currentPowered) {
                     var pad = cap.onConnected(this);
-                    _teleporterId = pad.getId();
+                    _data.id = pad.getId();
                     saveChanges();
-                } else if (_teleporterId != 0 && (!currentOnline || !currentActive || !currentPowered)) {
-                    cap.onDisconnected(_teleporterId);
-                    _teleporterId = 0;
+                } else if (_data.id != 0 && (!currentOnline || !currentActive || !currentPowered)) {
+                    cap.onDisconnected(_data.id);
+                    _data.id = 0;
                     saveChanges();
                 }
             }
@@ -331,8 +343,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private boolean isGridReady() {
         return _isGridOnline && _isGidActive && _isGidPowered;
     }
-
-   
 
     private boolean canWork() {
         return _isGridOnline;
@@ -384,8 +394,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         TickRateModulation tickRate = TickRateModulation.IDLE;
         var grid = gridNode.getGrid();
         if (!isCapacitorFull()) {
-            if (!_isCharging) {
-                _isCharging = true;
+            if (!_data.isCharging) {
+                _data.isCharging = true;
                 tickRate = TickRateModulation.URGENT;
             } else {
                 var currentPower = getInternalCapacitor();
@@ -393,14 +403,14 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
                 var requiredPower = maxPower - currentPower;
                 var energyService = grid.getEnergyService();
 
-                var powerRequest = Math.min(_internalCapacitorChargeRate * ticksElapsed, requiredPower);
+                var powerRequest = Math.min(_data.internalCapacitorRate * ticksElapsed, requiredPower);
 
                 powerRequest = energyService.extractAEPower(powerRequest, Actionable.MODULATE, PowerMultiplier.ONE);
                 if (powerRequest > 0) {
-                    var requiredPowerInternal = _internalCapacitorMax - _internalCapacitor;
+                    var requiredPowerInternal = _data.internalCapacitorMax - _data.internalCapacitorCharge;
                     if (requiredPowerInternal > 0) {
                         var transfer = Math.min(powerRequest, requiredPowerInternal);
-                        _internalCapacitor += transfer;
+                        _data.internalCapacitorCharge += transfer;
                         powerRequest -= transfer;
                         saveChanges();
                     }
@@ -412,7 +422,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
                 if (!isCapacitorFull()) {
                     tickRate = TickRateModulation.URGENT;
                 } else {
-                    _isCharging = false;
+                    _data.isCharging = false;
                 }
             }
         }
@@ -457,45 +467,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     @Override
-    public void onChangeInventory(InternalInventory inv, int slot) {
-        if (inv == _singularityInv) {
-            handleSingularityInvetoryChange();
-            getHost().markForUpdate();
-            saveChanges();
-        }
-        if (inv == _eneregyInv) {
-            handleEnergyInvetoryChange();
-            getHost().markForUpdate();
-            if (!isCapacitorFull()) {
-                alertDevice();
-            }
-            saveChanges();
-        }
-        if (inv == _storageInv) {
-            handleStorageInvetoryChange();
-            getHost().markForUpdate();
-            saveChanges();
-        }
-    }
-
-    private void handleSingularityInvetoryChange() {
-        getTeleporterPadCapability().ifPresent(cap -> {
-            var pad = cap.getTeleporterPad(_teleporterId);
-            if (pad != null) {
-                pad.updateFrequency();
-            }
-        });
-    }
-
-    private void handleEnergyInvetoryChange() {
-        logger.info("Energy inventory changed: {}", _eneregyInv.getStackInSlot(0));
-    }
-
-    private void handleStorageInvetoryChange() {
-        logger.info("Storage inventory changed: {}", _storageInv.getStackInSlot(0));
-    }
-
-    @Override
     public void saveChanges() {
         if (!_isLoading) {
             var level = getLevel();
@@ -519,7 +490,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         return null;
     }
 
-
     private static class StorageCompomemtFilter implements IAEItemFilter {
         @Override
         public boolean allowInsert(InternalInventory inv, int slot, ItemStack stack) {
@@ -540,8 +510,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         _eneregyInv.writeToNBT(data, "energyInv");
         _storageInv.writeToNBT(data, "storageInv");
 
-        data.putLong("teleporterId", _teleporterId);
-        data.putDouble("internalCapacitor", _internalCapacitor);
+        data.putLong("teleporterId", _data.id);
+        data.putDouble("internalCapacitor", _data.internalCapacitorCharge);
         if (isInPulseMode() && _pendingRedstonePulse) {
             data.putBoolean("pendingPulse", true);
         }
@@ -556,11 +526,11 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             _eneregyInv.readFromNBT(data, "energyInv");
             _storageInv.readFromNBT(data, "storageInv");
 
-            _teleporterId = data.getLong("teleporterId");
+            _data.id = data.getLong("teleporterId");
             _pendingRedstonePulse = isInPulseMode() && data.getBoolean("pendingPulse");
-            _internalCapacitor = data.getDouble("internalCapacitor");
-            if (_internalCapacitor > _internalCapacitorMax) {
-                _internalCapacitor = _internalCapacitorMax;
+            _data.internalCapacitorCharge = data.getDouble("internalCapacitor");
+            if (_data.internalCapacitorCharge > _data.internalCapacitorMax) {
+                _data.internalCapacitorCharge = _data.internalCapacitorMax;
             }
         } finally {
             _isLoading = false;
@@ -568,9 +538,119 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
     }
 
+    private LazyOptional<TeleporterCapability> getTeleporterPadCapability() {
+        Level level = getLevel();
+        if (level != null) {
+            return level.getCapability(InitTeleporterCapability.TELEPORTER_PAD_CAPABILITY);
+        }
+        return LazyOptional.empty();
+    }
+
     @Override
     public long getTeleporterId() {
-        return _teleporterId;
+        return _data.id;
+    }
+
+    public TeleporterMode getTeleporterMode() {
+        var stack = getStorageInv().getStackInSlot(0);
+        if (AEItems.SPATIAL_2_CELL_COMPONENT.isSameAs(stack) || AEItems.SPATIAL_16_CELL_COMPONENT.isSameAs(stack)
+                || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
+            return TeleporterMode.SPACIAL;
+        } else if (AEItems.CELL_COMPONENT_1K.isSameAs(stack) || AEItems.CELL_COMPONENT_4K.isSameAs(stack)
+                || AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.CELL_COMPONENT_64K.isSameAs(stack)
+                || AEItems.CELL_COMPONENT_256K.isSameAs(stack)) {
+            return TeleporterMode.ENTITY;
+        } else {
+            return TeleporterMode.RECIEVE_ENTITY;
+        }
+    }
+
+    public int getTeleporterScanRange() {
+        var stack = getStorageInv().getStackInSlot(0);
+        if (AEItems.CELL_COMPONENT_4K.isSameAs(stack) || AEItems.SPATIAL_16_CELL_COMPONENT.isSameAs(stack)) {
+            return 2;
+        }
+
+        if (AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
+            return 3;
+        }
+
+        if (AEItems.CELL_COMPONENT_64K.isSameAs(stack)) {
+            return 4;
+        }
+
+        if (AEItems.CELL_COMPONENT_256K.isSameAs(stack)) {
+            return 5;
+        }
+        return 1;
+    }
+
+    public boolean canRecieveEntity() {
+        switch (getTeleporterRecieveMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_lastRedstoneState;
+            case HIGH_SIGNAL:
+                return _lastRedstoneState;
+            default:
+                return false;
+        }
+    }
+
+    public boolean canSendEntity() {
+        switch (getTeleporterSendMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_lastRedstoneState;
+            case HIGH_SIGNAL:
+            case SIGNAL_PULSE:
+                return _lastRedstoneState;
+            default:
+                return false;
+        }
+    }
+
+    public boolean canRecieveSpace() {
+        if (getTeleporterMode() != TeleporterMode.SPACIAL) {
+            return false;
+        }
+        switch (getTeleporterRecieveMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_lastRedstoneState;
+            case HIGH_SIGNAL:
+                return _lastRedstoneState;
+            default:
+                return false;
+        }
+    }
+
+    public boolean canSendSpace() {
+        if (getTeleporterMode() != TeleporterMode.SPACIAL) {
+            return false;
+        }
+        switch (getTeleporterSendMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_lastRedstoneState;
+            case HIGH_SIGNAL:
+            case SIGNAL_PULSE:
+                return _lastRedstoneState;
+            default:
+                return false;
+        }
+    }
+
+    public RedstoneMode getTeleporterSendMode() {
+        return getConfigManager().getSetting(AEQSettings.TELEPORTER_SEND_MODE);
+    }
+
+    public RedstoneMode getTeleporterRecieveMode() {
+        return getConfigManager().getSetting(AEQSettings.TELEPORTER_RECIEVE_MODE);
     }
 
     public ItemStack getTeleporterSingularity() {
@@ -585,15 +665,15 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
     public LinkStatus getTeleporterLinkStatus() {
         return getTeleporterPadCapability()
-                .map(cap -> cap.getTeleporterPad(_teleporterId) == null ? LinkStatus.EMPTY
-                        : cap.getTeleporterPad(_teleporterId).getLinkStatus())
+                .map(cap -> cap.getTeleporterPad(_data.id) == null ? LinkStatus.EMPTY
+                        : cap.getTeleporterPad(_data.id).getLinkStatus())
                 .orElse(LinkStatus.EMPTY);
     }
 
     public TeleporterSide getOtherSideTeleporterPad() {
         return getTeleporterPadCapability()
-                .filter(cap -> cap.getTeleporterPad(_teleporterId) != null)
-                .map(cap -> cap.getTeleporterPad(_teleporterId).getOtherSide())
+                .filter(cap -> cap.getTeleporterPad(_data.id) != null)
+                .map(cap -> cap.getTeleporterPad(_data.id).getOtherSide())
                 .orElse(null);
     }
 
@@ -626,5 +706,4 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         }
     }
 
-   
 }

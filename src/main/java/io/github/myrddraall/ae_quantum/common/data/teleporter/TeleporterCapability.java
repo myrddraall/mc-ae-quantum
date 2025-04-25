@@ -65,6 +65,14 @@ public class TeleporterCapability extends SavedData {
         return _teleporterSides.get(id);
     }
 
+    public TeleporterPair getPair(TeleporterSide sender){
+        if (sender == null) {
+            return null;
+        }
+        TeleporterSide reciever = sender.getOtherSide();
+        return new TeleporterPair(sender, reciever);
+    }
+
     public TeleporterSide onConnected(ITeleporterPad pad) {
         logger.info("Connected teleporter pad with ID: " + pad.getTeleporterId());
 

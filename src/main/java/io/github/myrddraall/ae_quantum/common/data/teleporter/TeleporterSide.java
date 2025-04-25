@@ -110,6 +110,9 @@ public class TeleporterSide {
     public long getId() {
         return _id;
     }
+    public Direction getSide() {
+        return _side;
+    }
 
     public LinkStatus setFrequency(long newFrequency) {
         var oldFrequency = this._frequency;

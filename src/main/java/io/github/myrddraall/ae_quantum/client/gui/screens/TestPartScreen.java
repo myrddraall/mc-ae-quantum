@@ -94,6 +94,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
     @Override
     protected void updateBeforeRender() {
         super.updateBeforeRender();
+        
         var redstoneSend = menu.getRedStoneMode();
         var redstoneRecieve = menu.getRedStoneRecieveMode();
 
