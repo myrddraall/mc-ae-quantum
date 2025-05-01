@@ -11,6 +11,7 @@ public enum GuiText implements LocalizationEnum {
     TeleporterPads("Teleporter Pads"),
     PowerAmountTooltip("%s / %s"),
     PowerRateTooltip("Rate: %s"),
+    Frequency("%s"),
 
     ScanOnPulse("Scan once per pulse"),
     ScanWithSignal("Scan with signal"),

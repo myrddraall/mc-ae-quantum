@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod(AEQMod.MODID)
 public class AEQMod {
-    private static final Logger logger = LoggerFactory.getLogger(AEQMod.class);
+    public static final Logger logger = LoggerFactory.getLogger(AEQMod.class);
     private volatile static boolean bootstrapped;
 
     public static final String MODID = "ae_quantum";

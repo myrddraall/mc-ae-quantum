@@ -3,5 +3,6 @@
   "item.ae_quantum.test_part": "Example Item",
   "gui.ae_quantum.Linked": "Linked",
   "gui.ae_quantum.PowerAmountTooltip": "%s / %s",
-  "gui.ae_quantum.PowerRateTooltip": "Rate: %s"
+  "gui.ae_quantum.PowerRateTooltip": "Rate: %s",
+  "gui.ae_quantum.Frequency": "%s"
 }

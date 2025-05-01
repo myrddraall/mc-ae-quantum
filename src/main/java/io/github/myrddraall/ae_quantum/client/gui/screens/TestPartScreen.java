@@ -15,7 +15,6 @@ import io.github.myrddraall.ae_quantum.client.gui.widgets.BlitterWidget;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.ProgressBarWithTooltipFix;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterRecieveModeButton;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterSendModeButton;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.localization.GuiText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -59,12 +58,12 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         energyBarThis = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
-                return (int) menu.internalCapacitor;
+                return menu.thisSide != null ? (int) menu.thisSide.internalCapacitorCharge() : 0;
             }
 
             @Override
             public int getMaxProgress() {
-                return (int) menu.internalCapacitorMax;
+                return menu.thisSide != null ? (int) menu.thisSide.internalCapacitorMax() : 0;
             }
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarThis", energyBarThis);
@@ -72,12 +71,12 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         energyBarOther = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
-                return (int) menu.internalCapacitorOther;
+                return menu.otherSide != null ? (int) menu.otherSide.internalCapacitorCharge() : 0;
             }
 
             @Override
             public int getMaxProgress() {
-                return (int) menu.internalCapacitorMaxOther;
+                return menu.otherSide != null ? (int) menu.otherSide.internalCapacitorMax() : 0;
             }
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarOther", energyBarOther);
@@ -86,32 +85,42 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         addToLeftToolbar(redstoneModeSend);
 
         this.redstoneModeRecieve = new TeleporterRecieveModeButton();
-
         addToLeftToolbar(redstoneModeRecieve);
-
     }
 
     @Override
     protected void updateBeforeRender() {
         super.updateBeforeRender();
-        
-        var redstoneSend = menu.getRedStoneMode();
-        var redstoneRecieve = menu.getRedStoneRecieveMode();
+
+        var thisSide = menu.thisSide;
+        var otherSide = menu.otherSide;
+
+        var linked = thisSide.frequency() != 0 && thisSide.frequency() == otherSide.frequency();
+        setTextHidden("link_status", !linked);
+
+        setTextContent("freq_this", GuiText.Frequency.text(thisSide.frequency()));
+        setTextContent("freq_other", GuiText.Frequency.text(otherSide.frequency()));
+      
+        updateSettingsGui();
+        updateOtherSideGui(linked);
+        updateProgressBars(linked);
+    }
+
+    private void updateSettingsGui() {
+        var thisSide = menu.thisSide;
+
+        var redstoneSend = thisSide.sendMode();
+        var redstoneRecieve = thisSide.recieveMode();
 
         redstoneModeSend.set(redstoneSend);
         redstoneModeRecieve.set(redstoneRecieve);
 
         redstoneModeSend.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
         redstoneModeRecieve.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
-
-        setTextHidden("link_status", menu.linkStatus != LinkStatus.LINKED);
-
-        updateOtherSideGui();
-        updateProgressBars();
     }
 
-    private void updateOtherSideGui() {
-        if (menu.linkStatus != LinkStatus.LINKED) {
+    private void updateOtherSideGui(boolean linked) {
+        if (!linked) {
             energyBarBgOther.visible = false;
             energyBarOther.visible = false;
             energySlotBgOther.visible = false;
@@ -128,26 +137,36 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         }
     }
 
-    private void updateProgressBars() {
-        var powerThis = GuiText.PowerAmountTooltip.text(Platform.formatPower(menu.internalCapacitor, false),
-                Platform.formatPower(menu.internalCapacitorMax, false));
-        var rateThis = GuiText.PowerRateTooltip.text(Platform.formatPower(menu.internalCapacitorChargeRate, true));
-        var powerOther = GuiText.PowerAmountTooltip.text(Platform.formatPower(menu.internalCapacitorOther, false),
-                Platform.formatPower(menu.internalCapacitorMaxOther, false));
-        var rateOther = GuiText.PowerRateTooltip
-                .text(Platform.formatPower(menu.internalCapacitorChargeRateOther, true));
+    private void updateProgressBars(boolean linked) {
+        var thisSide = menu.thisSide;
+        var powerThis = GuiText.PowerAmountTooltip.text(
+                Platform.formatPower(thisSide.internalCapacitorCharge(), false),
+                Platform.formatPower(thisSide.internalCapacitorMax(), false));
+        var rateThis = GuiText.PowerRateTooltip
+                .text(Platform.formatPower(thisSide.internalCapacitorRate(), true));
 
         var tooltipThis = powerThis;
-        if (menu.internalCapacitor < menu.internalCapacitorMax) {
+        if (thisSide.internalCapacitorCharge() < thisSide.internalCapacitorRate()) {
             tooltipThis = powerThis.append("\n").append(rateThis);
         }
+        energyBarThis.setFullMsg(tooltipThis);
 
-        var tooltipOther = powerOther;
-        if (menu.internalCapacitorOther < menu.internalCapacitorMaxOther) {
-            tooltipOther = powerOther.append("\n").append(rateOther);
+        if (linked) {
+            var otherSide = menu.otherSide;
+
+            var powerOther = GuiText.PowerAmountTooltip.text(
+                    Platform.formatPower(otherSide.internalCapacitorCharge(), false),
+                    Platform.formatPower(otherSide.internalCapacitorMax(), false));
+            var rateOther = GuiText.PowerRateTooltip
+                    .text(Platform.formatPower(otherSide.internalCapacitorRate(), true));
+
+            var tooltipOther = powerOther;
+            if (otherSide.internalCapacitorCharge() < otherSide.internalCapacitorRate()) {
+                tooltipOther = powerOther.append("\n").append(rateOther);
+            }
+
+            energyBarOther.setFullMsg(tooltipOther);
         }
 
-        energyBarThis.setFullMsg(tooltipThis);
-        energyBarOther.setFullMsg(tooltipOther);
     }
 }
