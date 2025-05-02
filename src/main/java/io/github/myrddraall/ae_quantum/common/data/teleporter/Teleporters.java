@@ -19,7 +19,7 @@ public class Teleporters {
             link = new TeleporterLink(frequency, link.getStateA(), state);
         }
         _teleporterFrequencies.put(frequency, link);
-        notifyLinkConnected();
+        notifyLinkConnected(link);
         return link.getLinkStatus();
     }
 
@@ -36,7 +36,7 @@ public class Teleporters {
                 _teleporterFrequencies.remove(frequency);
             } else {
                 _teleporterFrequencies.put(frequency, link);
-                notifyLinkDisconnected();
+                notifyLinkDisconnected(link, state);
             }
         }
     }
@@ -46,7 +46,9 @@ public class Teleporters {
     }
 
     public LinkStatus getLinkStatus(long frequency) {
-        var link = getLink(frequency);
+        return getLinkStatus(getLink(frequency));
+    }
+    public LinkStatus getLinkStatus(TeleporterLink link) {
         return link == null ? LinkStatus.EMPTY : link.getLinkStatus();
     }
 
@@ -54,11 +56,31 @@ public class Teleporters {
         return getLinkStatus(frequency) == LinkStatus.LINKED;
     }
 
-    private void notifyLinkConnected() {
-
+    private void notifyLinkConnected(TeleporterLink link) {
+        var linkStatus = getLinkStatus(link);
+        var stateA = link.getStateA();
+        if (stateA != null) {
+            stateA.setLinkStatus(linkStatus);
+        }
+        var stateB = link.getStateB();
+        if (stateB != null) {
+            stateB.setLinkStatus(linkStatus);
+        }
     }
 
-    private void notifyLinkDisconnected() {
+    private void notifyLinkDisconnected(TeleporterLink link, TeleporterState leavingState) {
+        var linkStatus = getLinkStatus(link);
+        var stateA = link.getStateA();
+        if (stateA != null) {
+            stateA.setLinkStatus(linkStatus);
+        }
+
+        var stateB = link.getStateB();
+        if (stateB != null) {
+            stateB.setLinkStatus(linkStatus);
+        }
+
+        leavingState.setLinkStatus(LinkStatus.EMPTY);
 
     }
 }

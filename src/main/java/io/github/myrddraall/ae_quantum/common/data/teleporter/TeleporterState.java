@@ -1,11 +1,36 @@
 package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
+import java.util.Date;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
 import appeng.api.config.RedstoneMode;
+import appeng.core.definitions.AEItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 
 public class TeleporterState {
+    private static int _seed = 0;
+
+    public static long generateNewId() {
+        return new Date().getTime() * 100 + _seed++ % 100;
+    }
+
+    public static long frequencyFromSingularity(ItemStack singularity) {
+        if (singularity == null || singularity.isEmpty()
+                || !AEItems.QUANTUM_ENTANGLED_SINGULARITY.isSameAs(singularity)) {
+            return 0;
+        }
+        var tag = singularity.getTag();
+        if (tag == null || !tag.contains("freq", Tag.TAG_LONG)) {
+            return 0;
+        }
+        return tag.getLong("freq");
+    }
 
     private boolean _dirty = false;
     private TeleporterStatePacket _packet = new TeleporterStatePacket();
@@ -30,6 +55,11 @@ public class TeleporterState {
     private double _externalCapacitorCharge;
     private double _externalCapacitorMax;
     private double _externalCapacitorRate;
+    private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) ->{};
+
+    public void setOnLinkStatusUpdate(BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate) {
+        this._onLinkStatusUpdate = _onLinkStatusUpdate;
+    }
 
     public TeleporterState() {
         this._id = 0;
@@ -57,7 +87,7 @@ public class TeleporterState {
 
     public TeleporterState(CompoundTag data) {
         this.deserializeNBT(data);
-        
+
     }
 
     public void markDirty() {
@@ -233,8 +263,10 @@ public class TeleporterState {
 
     public void setLinkStatus(LinkStatus linkStatus) {
         if (this._linkStatus != linkStatus) {
+            var oldStatus = this._linkStatus;
             this._linkStatus = linkStatus;
             markDirty();
+            this._onLinkStatusUpdate.accept(linkStatus, oldStatus);
         }
     }
 
