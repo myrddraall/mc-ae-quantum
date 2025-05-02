@@ -1,9 +1,11 @@
-package io.github.myrddraall.ae_quantum.common.data.teleporter;
+package io.github.myrddraall.ae_quantum.common.data.teleporter.old;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import appeng.api.parts.IPartHost;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;

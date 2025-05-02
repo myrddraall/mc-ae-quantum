@@ -62,7 +62,7 @@ public class TeleporterState {
     }
 
     public TeleporterState() {
-        this._id = 0;
+        this._id = generateNewId();
         this._frequency = 0;
         this._dimensionId = "";
         this._position = BlockPos.ZERO;

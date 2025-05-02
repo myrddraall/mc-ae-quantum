@@ -1,6 +1,7 @@
 package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import io.github.myrddraall.ae_quantum.AEQMod;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterCapability;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;

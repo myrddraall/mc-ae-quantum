@@ -3,6 +3,7 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterCapability;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;

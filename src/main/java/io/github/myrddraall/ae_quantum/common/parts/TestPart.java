@@ -41,13 +41,13 @@ import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterPad;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterSide;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.old.ITeleporterPad;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterCapability;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterSide;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -107,7 +107,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
     @Override
     public void addToWorld() {
+        logger.info("!!! Adding TestPart to world: {}", getHost().getLocation());
         super.addToWorld();
+        initializeTeleporterState();
+
         _lastRedstoneState = getHost().hasRedstone();
         if (_pendingRedstonePulse) {
             alertDevice();
@@ -116,6 +119,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
     @Override
     public void removeFromWorld() {
+        if (getLevel().isLoaded(getBlockEntity().getBlockPos())) {
+            logger.info("!!! Remove TestPart from world: {} - {}", getTeleporterId(), getHost().getLocation());
+
+        }
         getTeleporterPadCapability().ifPresent(cap -> {
             // if the block isn't loaded then we it's do to unloading the chunk, so don't
             // remove the teleporter pad
@@ -357,9 +364,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         getTeleporterPadCapability().ifPresent(cap -> {
             if (isGridReady()) {
                 _state.setOnline(true);
-                if (getTeleporterId() == 0) {
-                    _state.setId(cap.generateNewId());
-                }
                 _state.setFrequency(TeleporterCapability.frequencyFromSingularity(getTeleporterSingularity()));
                 _state.setCanRecieveEntity(canRecieveEntity());
                 _state.setCanSendEntity(canSendEntity());
@@ -558,7 +562,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     public void readFromNBT(CompoundTag data) {
-        logger.info("Reading from NBT");
+        logger.info("!!! Reading from NBT");
         _isLoading = true;
         try {
             super.readFromNBT(data);
@@ -566,11 +570,19 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             _eneregyInv.readFromNBT(data, "energyInv");
             _storageInv.readFromNBT(data, "storageInv");
             _state = new TeleporterState(data.getCompound("state"));
-            _state.setFrequency(TeleporterCapability.frequencyFromSingularity(getTeleporterSingularity()));
+            initializeTeleporterState();
         } finally {
             _isLoading = false;
         }
+    }
 
+    private void initializeTeleporterState() {
+        getTeleporterPadCapability().ifPresent(cap -> {
+            if (this._state == null) {
+                _state = new TeleporterState();
+            }
+            _state.setFrequency(TeleporterCapability.frequencyFromSingularity(getTeleporterSingularity()));
+        });
     }
 
     private LazyOptional<TeleporterCapability> getTeleporterPadCapability() {

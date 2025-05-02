@@ -1,4 +1,4 @@
-package io.github.myrddraall.ae_quantum.common.data.teleporter;
+package io.github.myrddraall.ae_quantum.common.data.teleporter.old;
 
 import java.util.Date;
 import java.util.HashMap;
