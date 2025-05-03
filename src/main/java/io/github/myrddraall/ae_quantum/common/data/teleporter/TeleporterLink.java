@@ -29,13 +29,13 @@ public class TeleporterLink {
     }
 
     @Nullable
-    public TeleporterState getOtherState( @Nonnull TeleporterState thisState) {
+    public TeleporterState getOtherState(@Nonnull TeleporterState thisState) {
         if (thisState == _stateA) {
             return _stateB;
-        } 
+        }
         if (thisState == _stateB) {
             return _stateA;
-        } 
+        }
         return null;
     }
 
@@ -46,7 +46,7 @@ public class TeleporterLink {
     public LinkStatus getLinkStatus() {
         if (_stateA == null && _stateB == null) {
             return LinkStatus.EMPTY;
-        }else if (_stateA == null || _stateB == null) {
+        } else if (_stateA == null || _stateB == null) {
             return LinkStatus.HALF;
         }
         return LinkStatus.LINKED;

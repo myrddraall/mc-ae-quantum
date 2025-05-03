@@ -45,8 +45,8 @@ import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapa
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.old.ITeleporterPad;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterSide;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -129,7 +129,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             if (getTeleporterId() == 0 || !getLevel().isLoaded(getBlockEntity().getBlockPos())) {
                 return;
             }
-            cap.removeFromWorld(getTeleporterId());
+            cap.disconnect(_state);
             logger.info("TestPart removed: {} - {}", getTeleporterId(), getHost().getLocation());
             saveChanges();
         });
@@ -231,13 +231,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     private void handleSingularityInvetoryChange() {
         getTeleporterPadCapability().ifPresent(cap -> {
             logger.info("Singularity inventory changed: {}", getTeleporterId());
-            _state.setFrequency(TeleporterCapability.frequencyFromSingularity(getTeleporterSingularity()));
-
-            var pad = cap.getTeleporterPad(getTeleporterId());
-            logger.info("Updating teleporter pad: {}", pad);
-            if (pad != null) {
-                pad.updateFrequency();
-            }
+            updateTeleporterConnection();
         });
     }
 
@@ -335,11 +329,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         }
 
         if (reason == IGridNodeListener.State.CHANNEL || reason == IGridNodeListener.State.POWER) {
-            if (isGridReady()) {
-                connectTeleporter();
-            } else {
-                disconnectTeleporter();
-            }
+            updateTeleporterConnection();
         }
 
         if (updated) {
@@ -352,9 +342,17 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         }
     }
 
+    public void updateTeleporterConnection() {
+        if (isGridReady()) {
+            connectTeleporter();
+        } else {
+            disconnectTeleporter();
+        }
+    }
+
     public void disconnectTeleporter() {
         getTeleporterPadCapability().ifPresent(cap -> {
-            cap.onDisconnected(getTeleporterId());
+            cap.disconnect(_state);
             _state.setOnline(false);
             saveChanges();
         });
@@ -364,7 +362,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         getTeleporterPadCapability().ifPresent(cap -> {
             if (isGridReady()) {
                 _state.setOnline(true);
-                _state.setFrequency(TeleporterCapability.frequencyFromSingularity(getTeleporterSingularity()));
+                _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
                 _state.setCanRecieveEntity(canRecieveEntity());
                 _state.setCanSendEntity(canSendEntity());
                 _state.setCanRecieveSpace(canRecieveSpace());
@@ -377,7 +375,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
                 _state.setPosition(getBlockEntity().getBlockPos());
                 _state.setMode(getTeleporterMode());
                 _state.setPosition(getBlockEntity().getBlockPos());
-                cap.onConnected(this);
+                cap.connect(_state);
                 saveChanges();
             }
         });
@@ -581,14 +579,14 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             if (this._state == null) {
                 _state = new TeleporterState();
             }
-            _state.setFrequency(TeleporterCapability.frequencyFromSingularity(getTeleporterSingularity()));
+            _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
         });
     }
 
-    private LazyOptional<TeleporterCapability> getTeleporterPadCapability() {
+    private LazyOptional<Teleporters> getTeleporterPadCapability() {
         Level level = getLevel();
         if (level != null) {
-            return level.getCapability(InitTeleporterCapability.TELEPORTER_PAD_CAPABILITY);
+            return level.getCapability(InitTeleporterCapability.TELEPORTER_CAPABILITY);
         }
         return LazyOptional.empty();
     }
@@ -711,35 +709,26 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
 
     public LinkStatus getTeleporterLinkStatus() {
         return getTeleporterPadCapability()
-                .map(cap -> {
-                    var a = cap.getTeleporterPad(getTeleporterId()) == null ? LinkStatus.EMPTY
-                            : cap.getTeleporterPad(getTeleporterId()).getLinkStatus();
-
-                    // logger.info("Link status: {} - {}", getTeleporterId(),
-                    // cap.getTeleporterPad(getTeleporterId()) == null ? "" :
-                    // cap.getTeleporterPad(getTeleporterId()).getLinkStatus());
-                    return a;
-
-                })
+                .map(cap -> cap.getLinkStatus(_state.getFrequency()))
                 .orElse(LinkStatus.EMPTY);
     }
 
-    public TeleporterSide getOtherSideTeleporterPad() {
-        return getTeleporterPadCapability()
-                .filter(cap -> cap.getTeleporterPad(getTeleporterId()) != null)
-                .map(cap -> cap.getTeleporterPad(getTeleporterId()).getOtherSide())
-                .orElse(null);
-    }
+    // public TeleporterSide getOtherSideTeleporterPad() {
+    // return getTeleporterPadCapability()
+    // .filter(cap -> cap.getTeleporterPad(getTeleporterId()) != null)
+    // .map(cap -> cap.getTeleporterPad(getTeleporterId()).getOtherSide())
+    // .orElse(null);
+    // }
 
-    public ITeleporterPad getOtherSideTeleporterPadImpl() {
-        var other = getOtherSideTeleporterPad();
-        return other == null ? null : other.getPad();
-    }
+    // public ITeleporterPad getOtherSideTeleporterPadImpl() {
+    // var other = getOtherSideTeleporterPad();
+    // return other == null ? null : other.getPad();
+    // }
 
     private static class EntangledSingularityFilter implements IAEItemFilter {
         @Override
         public boolean allowInsert(InternalInventory inv, int slot, ItemStack stack) {
-            return TeleporterCapability.frequencyFromSingularity(stack) != 0;
+            return TeleporterState.frequencyFromSingularity(stack) != 0;
         }
     }
 

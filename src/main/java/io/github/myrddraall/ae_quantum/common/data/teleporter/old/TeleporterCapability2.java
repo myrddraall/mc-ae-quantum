@@ -18,26 +18,26 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
-public class TeleporterCapability extends SavedData {
+public class TeleporterCapability2 extends SavedData {
     public static final String SIGNULARITY_FREQUENCY = "freq";
-    private static final Logger logger = LoggerFactory.getLogger(TeleporterCapability.class);
+    private static final Logger logger = LoggerFactory.getLogger(TeleporterCapability2.class);
     private static final String DATA_NAME = "teleporter_side_data";
 
-    public static TeleporterCapability get(ServerLevel overworld) {
-        if (overworld == null) {
-            throw new IllegalArgumentException("Overworld cannot be null");
-        }
-        if (overworld.dimension() != Level.OVERWORLD) {
-            throw new IllegalArgumentException("Overworld must be the overworld dimension");
-        }
-        return overworld.getDataStorage().computeIfAbsent(
-                (tag) -> TeleporterCapability.load(overworld, tag),
-                () -> new TeleporterCapability(overworld),
-                DATA_NAME);
-    }
+    // public static TeleporterCapability2 get(ServerLevel overworld) {
+    //     if (overworld == null) {
+    //         throw new IllegalArgumentException("Overworld cannot be null");
+    //     }
+    //     if (overworld.dimension() != Level.OVERWORLD) {
+    //         throw new IllegalArgumentException("Overworld must be the overworld dimension");
+    //     }
+    //     return overworld.getDataStorage().computeIfAbsent(
+    //             (tag) -> TeleporterCapability.load(overworld, tag),
+    //             () -> new TeleporterCapability(overworld),
+    //             DATA_NAME);
+    // }
 
-    public static TeleporterCapability load(ServerLevel level, CompoundTag tag) {
-        TeleporterCapability data = new TeleporterCapability(level);
+    public static TeleporterCapability2 load(ServerLevel level, CompoundTag tag) {
+        TeleporterCapability2 data = new TeleporterCapability2(level);
 
         // for (String key : tag.getAllKeys()) {
         // TeleporterSide pad = new TeleporterSide(level, tag.getCompound(key));
@@ -69,7 +69,7 @@ public class TeleporterCapability extends SavedData {
     private final ServerLevel _level;
     private final Map<Long, TeleporterSide> _teleporterSides = new HashMap<>();
 
-    public TeleporterCapability(ServerLevel level) {
+    public TeleporterCapability2(ServerLevel level) {
         super();
         this._level = level;
     }

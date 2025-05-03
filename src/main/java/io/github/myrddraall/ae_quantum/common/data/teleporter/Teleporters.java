@@ -3,15 +3,31 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 import java.util.HashMap;
 import java.util.Map;
 
+import net.minecraft.server.level.ServerLevel;
+
 public class Teleporters {
+    public static Teleporters _instance;
+
+    public static Teleporters get(ServerLevel overworld) {
+        if (_instance == null) {
+            _instance = new Teleporters(overworld);
+        }
+        return _instance;
+    }
+
     private final Map<Long, TeleporterLink> _teleporterFrequencies = new HashMap<>();
+    private final ServerLevel _overworld;
+
+    private Teleporters(ServerLevel overworld) {
+        _overworld = overworld;
+    }
 
     public LinkStatus connect(TeleporterState state) {
         var frequency = state.getFrequency();
         var link = getLink(frequency);
         if (link == null) {
             link = new TeleporterLink(frequency, state, null);
-        } else if (link.isLinked()) {
+        } else if (link.isLinked() && link.getStateA() != state && link.getStateB() != state) {
             return LinkStatus.ERROR_FULL;
         } else if (link.getStateA() == null) {
             link = new TeleporterLink(frequency, state, link.getStateB());
@@ -48,6 +64,7 @@ public class Teleporters {
     public LinkStatus getLinkStatus(long frequency) {
         return getLinkStatus(getLink(frequency));
     }
+
     public LinkStatus getLinkStatus(TeleporterLink link) {
         return link == null ? LinkStatus.EMPTY : link.getLinkStatus();
     }

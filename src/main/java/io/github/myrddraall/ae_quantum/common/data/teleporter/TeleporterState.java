@@ -2,8 +2,6 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import java.util.Date;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 import appeng.api.config.RedstoneMode;
 import appeng.core.definitions.AEItems;
@@ -55,7 +53,8 @@ public class TeleporterState {
     private double _externalCapacitorCharge;
     private double _externalCapacitorMax;
     private double _externalCapacitorRate;
-    private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) ->{};
+    private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) -> {
+    };
 
     public void setOnLinkStatusUpdate(BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate) {
         this._onLinkStatusUpdate = _onLinkStatusUpdate;

@@ -37,28 +37,27 @@ public record TeleporterStatePacket(
 
     public TeleporterStatePacket(FriendlyByteBuf buff) {
         this(
-            buff.readLong(),
-            buff.readLong(),
-            buff.readUtf(),
-            buff.readBlockPos(),
-            buff.readEnum(Direction.class),
-            buff.readEnum(TeleporterMode.class),
-            buff.readBoolean(),
-            buff.readInt(),
-            buff.readBoolean(),
-            buff.readBoolean(),
-            buff.readBoolean(),
-            buff.readBoolean(),
-            buff.readEnum(RedstoneMode.class),
-            buff.readEnum(RedstoneMode.class),
-            buff.readEnum(LinkStatus.class),
-            buff.readDouble(),
-            buff.readDouble(),
-            buff.readDouble(),
-            buff.readDouble(),
-            buff.readDouble(),
-            buff.readDouble()
-        );
+                buff.readLong(),
+                buff.readLong(),
+                buff.readUtf(),
+                buff.readBlockPos(),
+                buff.readEnum(Direction.class),
+                buff.readEnum(TeleporterMode.class),
+                buff.readBoolean(),
+                buff.readInt(),
+                buff.readBoolean(),
+                buff.readBoolean(),
+                buff.readBoolean(),
+                buff.readBoolean(),
+                buff.readEnum(RedstoneMode.class),
+                buff.readEnum(RedstoneMode.class),
+                buff.readEnum(LinkStatus.class),
+                buff.readDouble(),
+                buff.readDouble(),
+                buff.readDouble(),
+                buff.readDouble(),
+                buff.readDouble(),
+                buff.readDouble());
     }
 
     public TeleporterStatePacket() {
@@ -113,4 +112,3 @@ public record TeleporterStatePacket(
         return tag.getLong(SIGNULARITY_FREQUENCY);
     }
 }
-
