@@ -9,6 +9,7 @@ import io.github.myrddraall.ae_quantum.common.definitions.MenuDefinition;
 
 public class AEQMenus {
     private static final Logger logger = LoggerFactory.getLogger(AEQMenus.class);
+
     public static void initialize() {
         logger.info("Initializing AEQ Menus...");
         MenuDefinition.createMenuDefinition(TestPartMenu.TYPE, TestPartScreen::new, "/screens/my_custom_screen.json");

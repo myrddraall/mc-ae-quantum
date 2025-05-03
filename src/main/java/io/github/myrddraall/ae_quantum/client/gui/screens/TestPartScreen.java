@@ -100,7 +100,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
 
         setTextContent("freq_this", GuiText.Frequency.text(thisSide.frequency()));
         setTextContent("freq_other", GuiText.Frequency.text(otherSide.frequency()));
-      
+
         updateSettingsGui();
         updateOtherSideGui(linked);
         updateProgressBars(linked);

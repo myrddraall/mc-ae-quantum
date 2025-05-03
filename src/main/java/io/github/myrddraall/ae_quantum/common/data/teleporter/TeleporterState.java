@@ -7,9 +7,13 @@ import appeng.api.config.RedstoneMode;
 import appeng.core.definitions.AEItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class TeleporterState {
     private static int _seed = 0;
@@ -345,6 +349,10 @@ public class TeleporterState {
             markPristine();
         }
         return _packet;
+    }
+
+    public ResourceKey<Level> getDimensionKey() {
+        return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(_dimensionId));
     }
 
     public CompoundTag serializeNBT() {

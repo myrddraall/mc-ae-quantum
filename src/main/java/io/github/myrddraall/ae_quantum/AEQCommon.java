@@ -3,7 +3,6 @@ package io.github.myrddraall.ae_quantum;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import appeng.core.AELog;
 import io.github.myrddraall.ae_quantum.common.AEQAEParts;
 import io.github.myrddraall.ae_quantum.common.AEQBlocks;
 import io.github.myrddraall.ae_quantum.common.AEQCreativeTabs;
@@ -43,7 +42,7 @@ public class AEQCommon {
         AEQAEParts.register(_itemRegistry);
         AEQItems.register(_itemRegistry);
         AEQCreativeTabs.register(_tabRegistry);
-        
+
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         _blockRegistry.register(modEventBus);
         _itemRegistry.register(modEventBus);
@@ -51,17 +50,19 @@ public class AEQCommon {
 
         modEventBus.addListener(this::commonSetup);
 
+        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class, new
+        // Capability.IStorage<TeleporterPadCapability>() {
+        // @Override
+        // public CompoundTag writeNBT(Capability<TeleporterPadCapability> capability,
+        // TeleporterPadCapability instance, Direction side) {
+        // return instance.serializeNBT();
+        // }
 
-        // CapabilityManager.INSTANCE.register(TeleporterPadCapability.class, new Capability.IStorage<TeleporterPadCapability>() {
-        //     @Override
-        //     public CompoundTag writeNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side) {
-        //         return instance.serializeNBT();
-        //     }
-
-        //     @Override
-        //     public void readNBT(Capability<TeleporterPadCapability> capability, TeleporterPadCapability instance, Direction side, CompoundTag nbt) {
-        //         instance.deserializeNBT(nbt);
-        //     }
+        // @Override
+        // public void readNBT(Capability<TeleporterPadCapability> capability,
+        // TeleporterPadCapability instance, Direction side, CompoundTag nbt) {
+        // instance.deserializeNBT(nbt);
+        // }
         // });
 
     }

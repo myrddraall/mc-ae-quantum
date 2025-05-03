@@ -19,7 +19,7 @@ public class AEQClient extends AEQCommon {
      public AEQClient() {
           super();
      }
-     
+
      @SubscribeEvent
      public static void onClientSetup(FMLClientSetupEvent event) {
           AEQMenus.register();

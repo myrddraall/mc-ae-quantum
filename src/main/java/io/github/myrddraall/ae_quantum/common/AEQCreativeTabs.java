@@ -19,9 +19,7 @@ public class AEQCreativeTabs {
             builder -> {
                 return builder
                         .withTabsBefore(CreativeModeTabs.COMBAT)
-                        .icon(() -> AEQAEParts.TEST_PART.asItem().getDefaultInstance())
-
-            ;
+                        .icon(() -> AEQAEParts.TEST_PART.asItem().getDefaultInstance());
             },
             List.of(AEQAEParts.TEST_PART));
 

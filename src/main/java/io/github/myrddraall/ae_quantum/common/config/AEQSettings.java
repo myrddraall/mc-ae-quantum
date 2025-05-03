@@ -3,7 +3,6 @@ package io.github.myrddraall.ae_quantum.common.config;
 import java.lang.reflect.Field;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -14,7 +13,6 @@ import com.google.common.base.Preconditions;
 import appeng.api.config.RedstoneMode;
 import appeng.api.config.Setting;
 import appeng.api.config.Settings;
-import io.github.myrddraall.ae_quantum.client.gui.screens.TestPartScreen;
 
 public final class AEQSettings {
     private static final Logger logger = LoggerFactory.getLogger(AEQSettings.class);

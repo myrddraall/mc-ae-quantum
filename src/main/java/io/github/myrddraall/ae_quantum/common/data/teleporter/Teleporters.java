@@ -3,7 +3,9 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 import java.util.HashMap;
 import java.util.Map;
 
+import appeng.api.parts.IPartHost;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class Teleporters {
     public static Teleporters _instance;
@@ -20,6 +22,47 @@ public class Teleporters {
 
     private Teleporters(ServerLevel overworld) {
         _overworld = overworld;
+    }
+
+    @SuppressWarnings("null")
+    public ITeleporterEntity getTeleporterEntity(long id) {
+        var foundLink = _teleporterFrequencies.values().stream()
+                .filter(link -> (link.getStateA() != null && link.getStateA().getId() == id)
+                        || (link.getStateB() != null && link.getStateB().getId() == id))
+                .findFirst()
+                .orElse(null);
+        if (foundLink != null) {
+            return getTeleporterEntity(
+                    foundLink.getStateA() != null && foundLink.getStateA().getId() == id ? foundLink.getStateA()
+                            : foundLink.getStateB());
+        }
+        return null;
+    }
+
+    public BlockEntity getBockEntity(TeleporterState state) {
+        var pos = state.getPosition();
+        var dim = state.getDimensionKey();
+        if (pos != null && dim != null) {
+            var level = _overworld.getServer().getLevel(dim);
+            if (level != null) {
+                return level.getBlockEntity(pos);
+            }
+        }
+        return null;
+    }
+
+    public ITeleporterEntity getTeleporterEntity(TeleporterState state) {
+        var block = getBockEntity(state);
+        if (block instanceof ITeleporterEntity teleporter) {
+            return teleporter;
+        }
+        if (block instanceof IPartHost partHost) {
+            var part = partHost.getPart(state.getSide());
+            if (part instanceof ITeleporterEntity teleporter) {
+                return teleporter;
+            }
+        }
+        return null;
     }
 
     public LinkStatus connect(TeleporterState state) {

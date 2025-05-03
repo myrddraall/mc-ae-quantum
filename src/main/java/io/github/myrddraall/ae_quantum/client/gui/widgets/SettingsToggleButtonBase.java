@@ -18,6 +18,7 @@ public class SettingsToggleButtonBase<T extends Enum<T>, TButton extends Setting
             return false;
         });
     }
+
     public SettingsToggleButtonBase(Setting<T> setting, Function<ButtonPressEvent<TButton>, Boolean> onPress) {
         this(setting, null, onPress);
     }
@@ -29,7 +30,7 @@ public class SettingsToggleButtonBase<T extends Enum<T>, TButton extends Setting
     }
 
     public SettingsToggleButtonBase(Setting<T> setting, @Nullable T initialValue,
-           @NonNull Function<ButtonPressEvent<TButton>, Boolean> onPress) {
+            @NonNull Function<ButtonPressEvent<TButton>, Boolean> onPress) {
         super(setting, initialValue, new IHandler<SettingToggleButton<T>>() {
             @Override
             @SuppressWarnings("unchecked")

@@ -39,11 +39,9 @@ public enum GuiText implements LocalizationEnum {
         this.text = Component.translatable(getTranslationKey());
     }
 
-    
-
     // @Override
     // public String getTranslationKey() {
-    //     return this.baseName + '.' + name();
+    // return this.baseName + '.' + name();
     // }
 
     public String getLocal() {

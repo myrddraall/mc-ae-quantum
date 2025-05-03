@@ -41,13 +41,14 @@ import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterEntity;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.old.ITeleporterPad;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterSide;
+// import io.github.myrddraall.ae_quantum.common.data.teleporter.old.ITeleporterPad;
+// import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterSide;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -62,7 +63,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.LazyOptional;
 
-public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTickable, InternalInventoryHost {
+public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGridTickable, InternalInventoryHost {
 
     protected static final Logger logger = LogUtils.getLogger();
 
@@ -123,16 +124,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
             logger.info("!!! Remove TestPart from world: {} - {}", getTeleporterId(), getHost().getLocation());
 
         }
-        getTeleporterPadCapability().ifPresent(cap -> {
-            // if the block isn't loaded then we it's do to unloading the chunk, so don't
-            // remove the teleporter pad
-            if (getTeleporterId() == 0 || !getLevel().isLoaded(getBlockEntity().getBlockPos())) {
-                return;
-            }
-            cap.disconnect(_state);
-            logger.info("TestPart removed: {} - {}", getTeleporterId(), getHost().getLocation());
-            saveChanges();
-        });
+        disconnectTeleporter();
         super.removeFromWorld();
     }
 
@@ -229,7 +221,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     private void handleSingularityInvetoryChange() {
-        getTeleporterPadCapability().ifPresent(cap -> {
+        getTeleporterCapability().ifPresent(cap -> {
             logger.info("Singularity inventory changed: {}", getTeleporterId());
             updateTeleporterConnection();
         });
@@ -342,7 +334,29 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         }
     }
 
+    public void updateTeleporterState() {
+        getTeleporterCapability().ifPresent(cap -> {
+            // var oldFreq = _state.getFrequency();
+            _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
+            _state.setCanRecieveEntity(canRecieveEntity());
+            _state.setCanSendEntity(canSendEntity());
+            _state.setCanRecieveSpace(canRecieveSpace());
+            _state.setCanSendSpace(canSendSpace());
+            _state.setSendMode(getTeleporterSendMode());
+            _state.setRecieveMode(getTeleporterRecieveMode());
+            _state.setRange(getTeleporterScanRange());
+            _state.setSide(getSide());
+            _state.setDimensionId(getLevel().dimension().location().toString());
+            _state.setPosition(getBlockEntity().getBlockPos());
+            _state.setMode(getTeleporterMode());
+            _state.setPosition(getBlockEntity().getBlockPos());
+            _state.setOnline(isGridReady());
+            saveChanges();
+        });
+    }
+
     public void updateTeleporterConnection() {
+        this.updateState();
         if (isGridReady()) {
             connectTeleporter();
         } else {
@@ -351,32 +365,15 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     public void disconnectTeleporter() {
-        getTeleporterPadCapability().ifPresent(cap -> {
+        getTeleporterCapability().ifPresent(cap -> {
             cap.disconnect(_state);
-            _state.setOnline(false);
-            saveChanges();
         });
     }
 
     public void connectTeleporter() {
-        getTeleporterPadCapability().ifPresent(cap -> {
-            if (isGridReady()) {
-                _state.setOnline(true);
-                _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
-                _state.setCanRecieveEntity(canRecieveEntity());
-                _state.setCanSendEntity(canSendEntity());
-                _state.setCanRecieveSpace(canRecieveSpace());
-                _state.setCanSendSpace(canSendSpace());
-                _state.setSendMode(getTeleporterSendMode());
-                _state.setRecieveMode(getTeleporterRecieveMode());
-                _state.setRange(getTeleporterScanRange());
-                _state.setSide(getSide());
-                _state.setDimensionId(getLevel().dimension().location().toString());
-                _state.setPosition(getBlockEntity().getBlockPos());
-                _state.setMode(getTeleporterMode());
-                _state.setPosition(getBlockEntity().getBlockPos());
+        getTeleporterCapability().ifPresent(cap -> {
+            if (_state.isOnline()) {
                 cap.connect(_state);
-                saveChanges();
             }
         });
     }
@@ -575,7 +572,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
     }
 
     private void initializeTeleporterState() {
-        getTeleporterPadCapability().ifPresent(cap -> {
+        getTeleporterCapability().ifPresent(cap -> {
             if (this._state == null) {
                 _state = new TeleporterState();
             }
@@ -583,7 +580,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         });
     }
 
-    private LazyOptional<Teleporters> getTeleporterPadCapability() {
+    public LazyOptional<Teleporters> getTeleporterCapability() {
         Level level = getLevel();
         if (level != null) {
             return level.getCapability(InitTeleporterCapability.TELEPORTER_CAPABILITY);
@@ -591,7 +588,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         return LazyOptional.empty();
     }
 
-    @Override
     public long getTeleporterId() {
         return _state.getId();
     }
@@ -702,13 +698,13 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         return _singularityInv.getStackInSlot(0);
     }
 
-    @Override
-    public void onTeleporterLinkUpdated(@Nullable TeleporterSide other) {
-        this._state.setLinkStatus(getTeleporterLinkStatus());
-    }
+    // @Override
+    // public void onTeleporterLinkUpdated(@Nullable TeleporterSide other) {
+    // this._state.setLinkStatus(getTeleporterLinkStatus());
+    // }
 
     public LinkStatus getTeleporterLinkStatus() {
-        return getTeleporterPadCapability()
+        return getTeleporterCapability()
                 .map(cap -> cap.getLinkStatus(_state.getFrequency()))
                 .orElse(LinkStatus.EMPTY);
     }
@@ -739,18 +735,15 @@ public class TestPart extends UpgradeablePart implements ITeleporterPad, IGridTi
         }
     }
 
-    @Override
     public TeleporterState getTeleporterState() {
         return _state;
     }
 
-    @Override
-    public ItemStack getTeleporterStorageCell() {
+    public ItemStack getTeleporterModeUpgrade() {
         return _storageInv.getStackInSlot(0);
     }
 
-    @Override
-    public ItemStack getTeleporterEnergyCell() {
+    public ItemStack getTeleporterEnergyStorageUpgrade() {
         return _eneregyInv.getStackInSlot(0);
     }
 

@@ -18,6 +18,6 @@ public class ProgressBarWithTooltipFix extends ProgressBar {
     @Override
     public boolean isTooltipAreaVisible() {
         return this.visible && this.active;
-     }
+    }
 
 }
