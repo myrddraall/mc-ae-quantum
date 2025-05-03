@@ -72,6 +72,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     private final TickRates _tickRates = TickRates.AnnihilationPlane;
     private boolean _isLoading = false;
+    private boolean _initialized = false;
     private boolean _setChangedQueued = false;
     private boolean _isGridOnline = false;
     private boolean _isGidActive = false;
@@ -338,6 +339,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         getTeleporterCapability().ifPresent(cap -> {
             // var oldFreq = _state.getFrequency();
             _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
+            logger.info("Update teleporter state: {} - {}", _state.getId(), _state.getFrequency());
             _state.setCanRecieveEntity(canRecieveEntity());
             _state.setCanSendEntity(canSendEntity());
             _state.setCanRecieveSpace(canRecieveSpace());
@@ -356,7 +358,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void updateTeleporterConnection() {
-        this.updateState();
+        this.updateTeleporterState();
         if (isGridReady()) {
             connectTeleporter();
         } else {
@@ -365,14 +367,20 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void disconnectTeleporter() {
+        if(!_initialized) {
+            return;
+        }
         getTeleporterCapability().ifPresent(cap -> {
+            logger.info("Disconnect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(), _state.isOnline());
             cap.disconnect(_state);
         });
     }
 
     public void connectTeleporter() {
         getTeleporterCapability().ifPresent(cap -> {
+            logger.info("Connect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(), _state.isOnline());
             if (_state.isOnline()) {
+                _initialized = true;
                 cap.connect(_state);
             }
         });
