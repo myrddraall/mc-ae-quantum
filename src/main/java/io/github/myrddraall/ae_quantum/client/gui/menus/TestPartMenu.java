@@ -82,16 +82,15 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
             this._thisSideEntity.getTeleporterCapability().ifPresent(cap -> {
                 var link = cap.getLink(thisState.getFrequency());
                 var otherSideState = link.getOtherState(thisState);
-                if(otherSideState != null){
+                if (otherSideState != null) {
                     var otherSide = cap.getTeleporterEntity(otherSideState);
-    
+
                     var modeUpgrade = otherSide.getTeleporterModeUpgrade();
                     if (AEItemKey.of(modeUpgrade) != null) {
                         otherInventory.setStack(0,
                                 new GenericStack(AEItemKey.of(modeUpgrade), 1));
-    
                     }
-    
+
                     var energyStorageUpgrade = otherSide.getTeleporterEnergyStorageUpgrade();
                     if (AEItemKey.of(energyStorageUpgrade) != null) {
                         otherInventory.setStack(1,

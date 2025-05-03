@@ -232,10 +232,12 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         logger.info("Energy inventory changed: {}", _eneregyInv.getStackInSlot(0));
         updateExternalCapacitorCharge();
         updateExternalCapacitorMax();
+        updateTeleporterState();
     }
 
     private void handleStorageInvetoryChange() {
         logger.info("Storage inventory changed: {}", _storageInv.getStackInSlot(0));
+        updateTeleporterState();
     }
 
     @Override
@@ -353,7 +355,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
             _state.setMode(getTeleporterMode());
             _state.setPosition(getBlockEntity().getBlockPos());
             _state.setOnline(isGridReady());
-            saveChanges();
+            if(_state.isDirty()){
+                saveChanges();
+            }
         });
     }
 
@@ -604,7 +608,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         var stack = getStorageInv().getStackInSlot(0);
         if (AEItems.SPATIAL_2_CELL_COMPONENT.isSameAs(stack) || AEItems.SPATIAL_16_CELL_COMPONENT.isSameAs(stack)
                 || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
-            return TeleporterMode.SPACIAL;
+            return TeleporterMode.SPATIAL;
         } else if (AEItems.CELL_COMPONENT_1K.isSameAs(stack) || AEItems.CELL_COMPONENT_4K.isSameAs(stack)
                 || AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.CELL_COMPONENT_64K.isSameAs(stack)
                 || AEItems.CELL_COMPONENT_256K.isSameAs(stack)) {
@@ -662,7 +666,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public boolean canRecieveSpace() {
-        if (getTeleporterMode() != TeleporterMode.SPACIAL) {
+        if (getTeleporterMode() != TeleporterMode.SPATIAL) {
             return false;
         }
         switch (getTeleporterRecieveMode()) {
@@ -678,7 +682,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public boolean canSendSpace() {
-        if (getTeleporterMode() != TeleporterMode.SPACIAL) {
+        if (getTeleporterMode() != TeleporterMode.SPATIAL) {
             return false;
         }
         switch (getTeleporterSendMode()) {

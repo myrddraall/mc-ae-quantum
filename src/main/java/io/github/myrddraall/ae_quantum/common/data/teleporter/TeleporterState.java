@@ -5,6 +5,7 @@ import java.util.function.BiConsumer;
 
 import appeng.api.config.RedstoneMode;
 import appeng.core.definitions.AEItems;
+import io.github.myrddraall.ae_quantum.AEQMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -346,6 +347,7 @@ public class TeleporterState {
                     _canSendEntity, _canRecieveSpace, _canSendSpace, _sendMode, _recieveMode, _linkStatus,
                     _internalCapacitorCharge, _internalCapacitorMax, _internalCapacitorRate, _externalCapacitorCharge,
                     _externalCapacitorMax, _externalCapacitorRate);
+            AEQMod.logger.info("update packet: " + _packet);
             markPristine();
         }
         return _packet;
