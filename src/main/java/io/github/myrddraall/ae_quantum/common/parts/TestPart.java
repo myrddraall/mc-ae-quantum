@@ -190,7 +190,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     @Override
     protected void onSettingChanged(IConfigManager manager, Setting<?> setting) {
         super.onSettingChanged(manager, setting);
-        logger.info("Setting changed: {}: {}", setting.getName(), setting.getValue(manager));
+        // logger.info("Setting changed: {}: {}", setting.getName(), setting.getValue(manager));
         updateRedstoneState();
 
         if (isInPulseMode()) {
@@ -300,7 +300,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     protected final void onMainNodeStateChanged(IGridNodeListener.State reason) {
         super.onMainNodeStateChanged(reason);
 
-        logger.info("onMainNodeStateChanged: {}", reason);
+        // logger.info("onMainNodeStateChanged: {}", reason);
 
         var updated = false;
 
@@ -325,8 +325,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         }
 
         if (updated) {
-            logger.info("Grid state changed: online={}, active={}, powered={}", _isGridOnline, _isGidActive,
-                    _isGidPowered);
+            // logger.info("Grid state changed: online={}, active={}, powered={}", _isGridOnline, _isGidActive,
+            //         _isGidPowered);
             if (isGridReady()) {
                 alertDevice();
             }
@@ -557,7 +557,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void readFromNBT(CompoundTag data) {
-        logger.info("!!! Reading from NBT");
+        // logger.info("!!! Reading from NBT");
         _isLoading = true;
         try {
             super.readFromNBT(data);

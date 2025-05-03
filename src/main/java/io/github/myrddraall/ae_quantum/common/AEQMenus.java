@@ -11,12 +11,10 @@ public class AEQMenus {
     private static final Logger logger = LoggerFactory.getLogger(AEQMenus.class);
 
     public static void initialize() {
-        logger.info("Initializing AEQ Menus...");
         MenuDefinition.createMenuDefinition(TestPartMenu.TYPE, TestPartScreen::new, "/screens/my_custom_screen.json");
     }
 
     public static void register() {
-        logger.info("Registering AEQ Menus...");
         MenuDefinition.registerAll();
     }
 }

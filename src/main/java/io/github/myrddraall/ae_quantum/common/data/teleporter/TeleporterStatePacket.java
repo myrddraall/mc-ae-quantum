@@ -91,7 +91,6 @@ public record TeleporterStatePacket(
         buff.writeDouble(this.externalCapacitorCharge);
         buff.writeDouble(this.externalCapacitorMax);
         buff.writeDouble(this.externalCapacitorRate);
-        AEQMod.logger.info("Writing packet!!!!!!!!!!!!!!!!!! {}, {}", this.frequency, this.linkStatus);
     }
 
     public boolean isCharging() {

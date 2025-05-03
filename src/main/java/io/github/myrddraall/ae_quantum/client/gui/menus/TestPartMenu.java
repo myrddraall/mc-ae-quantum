@@ -108,8 +108,6 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
             var thisState = this._thisSideEntity.getTeleporterState();
             this.thisSide = thisState.getPacket();
 
-            AEQMod.logger.info("TestPartMenu: thisSide: " + this.thisSide.toString());
-
             this._thisSideEntity.getTeleporterCapability().ifPresent(cap -> {
                 var link = cap.getLink(thisState.getFrequency());
                 var otherSideState = link.getOtherState(thisState);

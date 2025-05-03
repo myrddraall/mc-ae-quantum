@@ -35,7 +35,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
 
     public TestPartScreen(TestPartMenu menu, Inventory playerInventory, Component title, ScreenStyle style) {
         super(menu, playerInventory, title, style);
-        logger.info("TestPartScreen created: {} {}", menu, playerInventory);
+        // logger.info("TestPartScreen created: {} {}", menu, playerInventory);
 
         energySlotBg = new BlitterWidget(style.getImage("slotBg"));
         widgets.add("energySlotBg", energySlotBg);
