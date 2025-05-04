@@ -12,7 +12,7 @@ public class Config {
 
     private static final ForgeConfigSpec.IntValue TELEPORT_SEND_COST_ENITITY_MODE = BUILDER
             .comment("The cost per range to teleport entities")
-            .defineInRange("teleportSendCost", 10000, 0, Integer.MAX_VALUE);
+            .defineInRange("teleportSendCost", 20000, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_RECIEVE_COST_ENITITY_MODE = BUILDER
             .comment("The cost per range to recieve teleported entities. Only in recieve mode")
@@ -40,15 +40,15 @@ public class Config {
 
     private static final ForgeConfigSpec.IntValue TELEPORT_CHARGE_RATE = BUILDER
             .comment("The charge rate of the teleporter")
-            .defineInRange("teleporterChargeRate", 25, 0, Integer.MAX_VALUE);
+            .defineInRange("teleporterChargeRate", 200, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.DoubleValue TELEPORT_COST_REDUCTION_PER_CARD = BUILDER
             .comment("The energy cost reduction per energy card. 0.01 = 1%")
-            .defineInRange("teleporterCostPerCard", 0.2, 0.01, 1.0);
+            .defineInRange("teleporterCostPerCard", 0.25, 0.01, 1.0);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_INTERNAL_CAPAPACITOR = BUILDER
             .comment("The internal capacitor's capacity of the teleporter")
-            .defineInRange("teleporterChargeRatePerCard", 20000, 0, Integer.MAX_VALUE);
+            .defineInRange("teleporterChargeRatePerCard", 50000, 0, Integer.MAX_VALUE);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 

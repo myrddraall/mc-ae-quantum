@@ -65,6 +65,7 @@ public class TeleporterState {
     private double _internalCapacitorCharge;
     private double _externalCapacitorCharge;
     private double _externalCapacitorMax;
+    private boolean _showAreaOfEffect;
 
     private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) -> {
     };
@@ -94,11 +95,9 @@ public class TeleporterState {
         this._recieveMode = RedstoneMode.LOW_SIGNAL;
         this._linkStatus = LinkStatus.EMPTY;
         this._internalCapacitorCharge = 0.0;
-        // this._internalCapacitorMax = 50000;
-        // this._internalCapacitorRate = 250;
         this._externalCapacitorCharge = 0.0;
         this._externalCapacitorMax = 50000;
-        // this._externalCapacitorRate = 250;
+        this._showAreaOfEffect = true;
     }
 
     public TeleporterState(CompoundTag data) {
@@ -127,6 +126,17 @@ public class TeleporterState {
             markDirty();
         }
 
+    }
+
+    public boolean getShowAreaOfEffect() {
+        return _showAreaOfEffect;
+    }
+
+    public void setShowAreaOfEffect(boolean showAreaOfEffect) {
+        if (this._showAreaOfEffect != showAreaOfEffect) {
+            this._showAreaOfEffect = showAreaOfEffect;
+            markDirty();
+        }
     }
 
     public long getFrequency() {
@@ -382,12 +392,30 @@ public class TeleporterState {
     public TeleporterStatePacket getPacket() {
         if (_packet == null || _dirty) {
             _packet = new TeleporterStatePacket(
-                    _id, _frequency, _dimensionId, _position, _side, _mode, _isOnline, _range, _cooldown, _cooldownMax,
+                    _id,
+                    _frequency,
+                    _dimensionId,
+                    _position,
+                    _side,
+                    _mode,
+                    _isOnline,
+                    _range,
+                    _cooldown,
+                    _cooldownMax,
                     _canRecieveEntity,
-                    _canSendEntity, _canRecieveSpace, _canSendSpace, _sendMode, _recieveMode, _linkStatus,
-                    _internalCapacitorCharge, getInternalCapacitorMax(), getCapacitorChargeRate(),
+                    _canSendEntity,
+                    _canRecieveSpace,
+                    _canSendSpace,
+                    _sendMode,
+                    _recieveMode,
+                    _linkStatus,
+                    _internalCapacitorCharge,
+                    getInternalCapacitorMax(),
+                    getCapacitorChargeRate(),
                     _externalCapacitorCharge,
-                    _externalCapacitorMax);
+                    _externalCapacitorMax,
+                    _showAreaOfEffect);
+
             // AEQMod.logger.info("update packet: " + _packet);
             markPristine();
         }
@@ -486,6 +514,7 @@ public class TeleporterState {
         tag.putDouble("internalCapacitorCharge", _internalCapacitorCharge);
         tag.putDouble("externalCapacitorCharge", _externalCapacitorCharge);
         tag.putDouble("externalCapacitorMax", _externalCapacitorMax);
+        tag.putBoolean("showAreaOfEffect", _showAreaOfEffect);
 
         return tag;
     }
@@ -512,6 +541,7 @@ public class TeleporterState {
         _internalCapacitorCharge = tag.getDouble("internalCapacitorCharge");
         _externalCapacitorCharge = tag.getDouble("externalCapacitorCharge");
         _externalCapacitorMax = tag.getDouble("externalCapacitorMax");
+        _showAreaOfEffect = tag.getBoolean("showAreaOfEffect");
         markDirty();
     }
 }

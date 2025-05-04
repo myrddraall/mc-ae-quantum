@@ -97,23 +97,23 @@ public class TeleporterLink {
         switch (getLinkMode()) {
             case ENTITY_ONEWAY_TO_A:
                 return new int[] {
-                        (int) (Config.teleportRecieveCost * bBlocks * aCostFactor),
-                        (int) (Config.teleportSendCost * bBlocks * bCostFactor)
+                        (int) Math.round(Config.teleportRecieveCost * bBlocks * aCostFactor),
+                        (int) Math.round(Config.teleportSendCost * bBlocks * bCostFactor)
                 };
             case ENTITY_ONEWAY_TO_B:
                 return new int[] {
-                        (int) (Config.teleportSendCost * aBlocks * aCostFactor),
-                        (int) (Config.teleportRecieveCost * aBlocks * bCostFactor),
+                        (int) Math.round(Config.teleportSendCost * aBlocks * aCostFactor),
+                        (int) Math.round(Config.teleportRecieveCost * aBlocks * bCostFactor),
                 };
             case ENTITY_TWOWAY:
                 return new int[] {
-                        (int) (Config.teleportSendCost * aBlocks * aCostFactor),
-                        (int) (Config.teleportSendCost * bBlocks * bCostFactor),
+                        (int) Math.round(Config.teleportSendCost * aBlocks * aCostFactor),
+                        (int) Math.round(Config.teleportSendCost * bBlocks * bCostFactor),
                 };
             case SPATIAL_TWOWAY:
                 return new int[] {
-                        (int) (Config.teleportSwapCost * aBlocks * aCostFactor),
-                        (int) (Config.teleportSwapCost * bBlocks * bCostFactor),
+                        (int) Math.round(Config.teleportSwapCost * aBlocks * aCostFactor),
+                        (int) Math.round(Config.teleportSwapCost * bBlocks * bCostFactor),
                 };
             default:
                 return new int[] { 0, 0 };

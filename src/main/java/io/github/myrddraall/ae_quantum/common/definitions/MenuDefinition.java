@@ -42,13 +42,10 @@ public class MenuDefinition<TMenu extends AEBaseMenu, TScreen extends AEBaseScre
         _screenFactory = screenFactory;
         _styles.put(menuType, jsonPath);
         _definitions.add(this);
-        logger.info("Created menu definition: {} -> {}", menuType, jsonPath);
     }
 
     public void register() {
         InitScreens.register(_menuType, _screenFactory, _jsonPath);
-        logger.info("Registered menu definition: {} -> {}", _menuType, _jsonPath);
-
     }
 
 }

@@ -2,7 +2,6 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import appeng.api.config.RedstoneMode;
 import appeng.menu.guisync.PacketWritable;
-import io.github.myrddraall.ae_quantum.AEQMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -29,7 +28,8 @@ public record TeleporterStatePacket(
         double internalCapacitorMax,
         double capacitorChargeRate,
         double externalCapacitorCharge,
-        double externalCapacitorMax
+        double externalCapacitorMax,
+        boolean showAreaOfEffect
 
 ) implements PacketWritable {
 
@@ -56,7 +56,8 @@ public record TeleporterStatePacket(
                 buff.readDouble(),
                 buff.readDouble(),
                 buff.readDouble(),
-                buff.readDouble());
+                buff.readDouble(),
+                buff.readBoolean());
     }
 
     public TeleporterStatePacket() {
@@ -64,7 +65,7 @@ public record TeleporterStatePacket(
                 0, 0, "", BlockPos.ZERO, Direction.UP,
                 TeleporterMode.RECIEVE_ENTITY, false, 1, 0, 200, false, false, false, false,
                 RedstoneMode.IGNORE, RedstoneMode.LOW_SIGNAL,
-                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0);
+                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0, false);
     }
 
     @Override
@@ -91,6 +92,7 @@ public record TeleporterStatePacket(
         buff.writeDouble(this.capacitorChargeRate);
         buff.writeDouble(this.externalCapacitorCharge);
         buff.writeDouble(this.externalCapacitorMax);
+        buff.writeBoolean(this.showAreaOfEffect);
     }
 
     public double getCapacitorCharge() {

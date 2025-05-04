@@ -36,7 +36,8 @@
     },
     "TOOLBOX": {
       "top": 118,
-      "left": 188
+      "left": 188,
+      "grid": "BREAK_AFTER_3COLS"
     }
   },
   "text": {

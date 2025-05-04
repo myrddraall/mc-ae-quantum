@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 
 import appeng.api.config.Actionable;
@@ -46,6 +47,7 @@ import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.Lin
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -105,7 +107,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public void addToWorld() {
-        logger.info("!!! Adding TestPart to world: {}", getHost().getLocation());
         super.addToWorld();
         initializeTeleporterState();
 
@@ -118,10 +119,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     @Override
     public void removeFromWorld() {
         if (getLevel().isLoaded(getBlockEntity().getBlockPos())) {
-            logger.info("!!! Remove TestPart from world: {} - {}", getTeleporterId(), getHost().getLocation());
-
+            disconnectTeleporter();
         }
-        disconnectTeleporter();
         super.removeFromWorld();
     }
 
@@ -335,7 +334,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     public void updateTeleporterState() {
         _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
-        logger.info("Update teleporter state: {} - {}", _state.getId(), _state.getFrequency());
         _state.setCanRecieveEntity(canRecieveEntity());
         _state.setCanSendEntity(canSendEntity());
         _state.setCanRecieveSpace(canRecieveSpace());
@@ -543,7 +541,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private List<Entity> detectEntities() {
-        logger.info("Detect entities: {} - {}", getTeleporterId(), _state.getAreaOfEffect());
         return getLevel().getEntities(null, _state.getAreaOfEffect());
     }
 
@@ -775,5 +772,18 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     public void onTeleported(double energyCost, LinkMode mode) {
         logger.info("Teleported: {} - {} - {}", getTeleporterId(), energyCost, mode);
         useCapacitor(energyCost);
+        this.renderDynamic(getTeleporterId(), null, null, getUpgradeSlots(), getTeleporterScanRange());
+
+    }
+
+    @Override
+    public boolean requireDynamicRender() {
+        logger.info("Require dynamic render: {} - {}", getTeleporterId(), getTeleporterLinkStatus());
+        return true;
+    }
+
+    @Override
+    public void renderDynamic(float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int combinedLightIn,
+            int combinedOverlayIn) {
     }
 }

@@ -223,7 +223,6 @@ public class Teleporters {
         var cdMax = calcMaxCooldown(base, upgrades);
         if (cdMax != cooldownMax) {
             var newCooldown = (int)Math.min(((double)state.getCooldown() / (double)cooldownMax) * (double)cdMax, cdMax);
-            AEQMod.logger.info("Teleporters: cooldown max changed: {} -> {} : {} ", cooldownMax, cdMax, newCooldown);
             state.setCooldownMax(cdMax);
             state.setCooldown(newCooldown);
         }
@@ -290,7 +289,6 @@ public class Teleporters {
         }
 
         if (stateA != null) {
-            AEQMod.logger.info("Teleporters: stateA cooldown: {} / {}", stateA.getCooldown(), stateA.getCooldownMax());
             if (stateA.isOnCooldown()) {
                 stateA.setCooldown(stateA.getCooldown() - 1);
             }
