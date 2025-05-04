@@ -1,12 +1,14 @@
 package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import java.util.Date;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 import appeng.api.config.RedstoneMode;
 import appeng.core.definitions.AEItems;
 import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.common.config.Config;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.LinkMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +17,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -396,14 +399,21 @@ public class TeleporterState {
         return this.canRecieve() && !this.isOnCooldown();
     }
 
-    public boolean scan(Teleporters cap) {
+    public List<Entity> scan(Teleporters cap) {
         if (!this.isLinked()) {
-            return false;
+            return List.of();
         }
-        // AEQMod.logger.info("Scanning for entities in range: " + _range);
+        AEQMod.logger.info("get tp entity");
         var entity = cap.getTeleporterEntity(this);
         this.setCooldown(_cooldownMax);
+        AEQMod.logger.info("Scanning for entities");
         return entity.scan();
+    }
+
+    public void onTeleported(Teleporters cap, double energyCost, LinkMode mode) {
+        var entity = cap.getTeleporterEntity(this);
+        this.setCooldown(_cooldownMax);
+        entity.onTeleported(energyCost, mode);
     }
 
     public ServerLevel getLevel(Teleporters cap) {

@@ -42,6 +42,7 @@ import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterEntity;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.InitTeleporterCapability;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.LinkMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
@@ -471,9 +472,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     }
 
-    public boolean scan() {
+    public List<Entity> scan() {
         var entities = detectEntities();
-        return entities != null && !entities.isEmpty();
+        return entities != null ? entities : List.of();
     }
 
     @Override
@@ -745,21 +746,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         return _eneregyInv.getStackInSlot(0);
     }
 
-    // @Override
-    // public void renderDynamic(float partialTicks, PoseStack poseStack,
-    // MultiBufferSource buffers, int combinedLightIn, int combinedOverlayIn){
-    // super.renderDynamic(partialTicks, poseStack, buffers, combinedLightIn,
-    // combinedOverlayIn);
-    // this.updateTeleporterState();
-    // logger.info("Render dynamic: {} - {}", getTeleporterId(),
-    // _state.getAreaOfEffect());
-
-    // AABBRenderer.drawAABB(_state.getAreaOfEffect(), 1.0f, 0.0f, 0.0f, 1.0f);
-    // }
-
-    // @Override
-    // public boolean requireDynamicRender(){
-    // return true;
-    // }
-
+    @Override
+    public void onTeleported(double energyCost, LinkMode mode) {
+        logger.info("Teleported: {} - {} - {}", getTeleporterId(), energyCost, mode);
+    }
 }

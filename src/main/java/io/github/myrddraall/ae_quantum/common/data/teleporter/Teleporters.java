@@ -25,6 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -32,10 +33,7 @@ import net.minecraftforge.fml.common.Mod;
 public class Teleporters {
     public static Teleporters _instance;
 
-    public static Teleporters get(ServerLevel overworld) {
-        if (_instance == null) {
-            _instance = new Teleporters(overworld);
-        }
+    public static Teleporters get() {
         return _instance;
     }
 
@@ -44,6 +42,30 @@ public class Teleporters {
         if (event.phase == TickEvent.Phase.START) {
             if (_instance != null) {
                 _instance.tick();
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelLoad(LevelEvent.Load event) {
+        var lvl = event.getLevel();
+        if (lvl instanceof ServerLevel serverLevel) {
+            var dim = serverLevel.dimension().location().toString();
+            if (dim.equals("minecraft:overworld")) {
+                AEQMod.logger.info("Teleporters: Overworld loaded: {}", dim);
+                _instance = new Teleporters(serverLevel);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        var lvl = event.getLevel();
+        if (lvl instanceof ServerLevel serverLevel) {
+            var dim = serverLevel.dimension().location().toString();
+            if (dim.equals("minecraft:overworld")) {
+                AEQMod.logger.info("Teleporters: Overworld unloaded: {}", dim);
+                _instance = null;
             }
         }
     }
@@ -69,6 +91,7 @@ public class Teleporters {
         if (pos != null && dim != null) {
             var level = _overworld.getServer().getLevel(dim);
             if (level != null) {
+                AEQMod.logger.info("getBockEntity: {} {} {} {}", pos, dim, level, level.getBlockEntity(pos));
                 return level.getBlockEntity(pos);
             }
         }
@@ -92,6 +115,7 @@ public class Teleporters {
 
     public ITeleporterEntity getTeleporterEntity(TeleporterState state) {
         var block = getBockEntity(state);
+
         if (block instanceof ITeleporterEntity teleporter) {
             return teleporter;
         }
@@ -275,15 +299,17 @@ public class Teleporters {
             switch (linkMode) {
                 case ENTITY_ONEWAY_TO_A:
                     if (stateB.isReadyToScan() && stateA.isReadyToRecieve()) {
-                        if (stateB.scan(this)) {
-                            sendEntitiesToSideA(link);
+                        var foundB = stateB.scan(this);
+                        if (!foundB.isEmpty()) {
+                            sendEntitiesToSideA(link, foundB);
                         }
                     }
                     break;
                 case ENTITY_ONEWAY_TO_B:
                     if (stateA.isReadyToScan() && stateB.isReadyToRecieve()) {
-                        if (stateA.scan(this)) {
-                            sendEntitiesToSideB(link);
+                        var foundA = stateA.scan(this);
+                        if (!foundA.isEmpty()) {
+                            sendEntitiesToSideB(link, foundA);
                         }
                     }
                     break;
@@ -292,8 +318,8 @@ public class Teleporters {
                             && stateB.isReadyToRecieve()) {
                         var foundA = stateA.scan(this);
                         var foundB = stateB.scan(this);
-                        if (foundA || foundB) {
-                            swapEntities(link);
+                        if (!foundA.isEmpty() || !foundB.isEmpty()) {
+                            swapEntities(link, foundA, foundB);
                         }
                     }
                     break;
@@ -302,8 +328,8 @@ public class Teleporters {
                             && stateB.isReadyToRecieve()) {
                         var foundA = stateA.scan(this);
                         var foundB = stateB.scan(this);
-                        if (foundA || foundB) {
-                            swapSpace(link);
+                        if (!foundA.isEmpty() || !foundB.isEmpty()) {
+                            swapSpace(link, foundA, foundB);
                         }
                     }
                     break;
@@ -313,24 +339,74 @@ public class Teleporters {
         }
     }
 
-    private void swapSpace(TeleporterLink link) {
+    private void swapSpace(TeleporterLink link, List<Entity> foundA, List<Entity> foundB) {
         var cost = link.calculateOperationCost();
         AEQMod.logger.info("Teleporters swap space. cost: {}", cost);
+
     }
 
-    private void swapEntities(TeleporterLink link) {
-        var cost = link.calculateOperationCost();
-        AEQMod.logger.info("Teleporters swap entities. cost: {}", cost);
+    @SuppressWarnings("null")
+    private void swapEntities(TeleporterLink link, List<Entity> foundA, List<Entity> foundB) {
+        var stateA = link.getStateA();
+        var stateB = link.getStateB();
+
+        var rectA = stateA.getAreaOfEffect(this);
+        var rectB = stateB.getAreaOfEffect(this);
+
+        var loadedChunksA = loadEntityChunksSynchronously(rectA.level, rectA);
+        var loadedChunksB = loadEntityChunksSynchronously(rectB.level, rectB);
+
+        try {
+            for (Entity e : foundA) {
+                teleportEntity(e, rectA, rectB);
+            }
+            for (Entity e : foundB) {
+                teleportEntity(e, rectB, rectA);
+            }
+        } finally {
+            unloadEntityChunks(rectA.level, loadedChunksA);
+            unloadEntityChunks(rectB.level, loadedChunksB);
+        }
+        notifyTeleported(link);
     }
 
-    private void sendEntitiesToSideA(TeleporterLink link) {
-        var cost = link.calculateOperationCost();
-        AEQMod.logger.info("Teleporters send entities to side A. cost: {}", cost);
+    private void sendEntitiesToSideA(TeleporterLink link, List<Entity> foundB) {
+        sendEntitiesToSide(link, link.getStateB(), foundB);
+        notifyTeleported(link);
     }
 
-    private void sendEntitiesToSideB(TeleporterLink link) {
+    private void sendEntitiesToSideB(TeleporterLink link, List<Entity> foundA) {
+        sendEntitiesToSide(link, link.getStateA(), foundA);
+        notifyTeleported(link);
+    }
+
+    @SuppressWarnings("null")
+    private void sendEntitiesToSide(TeleporterLink link, TeleporterState srcSide, List<Entity> found) {
+        var dstSide = link.getOtherState(srcSide);
+
+        var srcRect = srcSide.getAreaOfEffect(this);
+        var dstRect = dstSide.getAreaOfEffect(this);
+
+        var loadedSrcChunks = loadEntityChunksSynchronously(srcRect.level, srcRect);
+        var loadedDstChunks = loadEntityChunksSynchronously(dstRect.level, dstRect);
+
+        try {
+            for (Entity e : found) {
+                teleportEntity(e, srcRect, dstRect);
+            }
+        } finally {
+            unloadEntityChunks(srcRect.level, loadedSrcChunks);
+            unloadEntityChunks(dstRect.level, loadedDstChunks);
+        }
+
+    }
+
+    @SuppressWarnings("null")
+    private void notifyTeleported(TeleporterLink link) {
         var cost = link.calculateOperationCost();
-        AEQMod.logger.info("Teleporters send entities to side B. cost: {}", cost);
+        var linkMode = link.getLinkMode();
+        link.getStateA().onTeleported(this, cost[0], linkMode);
+        link.getStateB().onTeleported(this, cost[1], linkMode);
     }
     // Util derived from From AE2 source
 
@@ -338,13 +414,13 @@ public class Teleporters {
         var srcLevel = srcRect.level;
         var dstLevel = dstRect.level;
 
-        var relativeEntitiyX = entity.getX() - srcRect.minX;
-        var relativeEntitiyY = entity.getY() - srcRect.minY;
-        var relativeEntitiyZ = entity.getZ() - srcRect.minZ;
+        var relativeEntitiyX = (entity.getX() - srcRect.minX) / srcRect.maxX;
+        var relativeEntitiyY = (entity.getY() - srcRect.minY) / srcRect.maxY;
+        var relativeEntitiyZ = (entity.getZ() - srcRect.minZ) / srcRect.maxZ;
 
-        var relativeEntityDestX = dstRect.minX + relativeEntitiyX;
-        var relativeEntityDestY = dstRect.minY + relativeEntitiyY;
-        var relativeEntityDestZ = dstRect.minZ + relativeEntitiyZ;
+        var relativeEntityDestX = dstRect.minX + (relativeEntitiyX * dstRect.maxX);
+        var relativeEntityDestY = dstRect.minY + (relativeEntitiyY * dstRect.maxY);
+        var relativeEntityDestZ = dstRect.minZ + (relativeEntitiyZ * dstRect.maxZ);
 
         if (srcLevel == dstLevel) {
             dstLevel.getChunkSource().getChunk(Mth.floor(relativeEntityDestX) >> 4, Mth.floor(relativeEntityDestZ) >> 4,
