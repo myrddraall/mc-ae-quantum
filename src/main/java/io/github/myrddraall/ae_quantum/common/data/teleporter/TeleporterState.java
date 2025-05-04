@@ -361,7 +361,7 @@ public class TeleporterState {
                     _internalCapacitorCharge, getInternalCapacitorMax(), getCapacitorChargeRate(),
                     _externalCapacitorCharge,
                     _externalCapacitorMax);
-            AEQMod.logger.info("update packet: " + _packet);
+            // AEQMod.logger.info("update packet: " + _packet);
             markPristine();
         }
         return _packet;
@@ -400,7 +400,7 @@ public class TeleporterState {
         if (!this.isLinked()) {
             return false;
         }
-        AEQMod.logger.info("Scanning for entities in range: " + _range);
+        // AEQMod.logger.info("Scanning for entities in range: " + _range);
         var entity = cap.getTeleporterEntity(this);
         this.setCooldown(_cooldownMax);
         return entity.scan();

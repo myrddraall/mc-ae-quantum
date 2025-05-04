@@ -59,6 +59,10 @@
     }
   },
   "images": {
+    "cooldownBar": {
+      "texture": "guis/quantum_teleporter.png",
+      "srcRect": [196, 0, 6, 18]
+    },
     "energyBar": {
       "texture": "guis/quantum_teleporter.png",
       "srcRect": [180, 0, 6, 18]
@@ -76,6 +80,22 @@
     "mode": {
       "left": 128,
       "top": 52
+    },
+    "cooldownBarBgThis": {
+      "left": 23,
+      "top": 15
+    },
+    "cooldownBarThis": {
+      "left": 23,
+      "top": 15
+    },
+    "cooldownBarBgOther": {
+      "left": 147,
+      "top": 15
+    },
+    "cooldownBarOther": {
+      "left": 147,
+      "top": 15
     },
     "energyBarBgThis": {
       "left": 67,

@@ -88,8 +88,6 @@ public class TeleporterLink {
     public int[] calculateOperationCost() {
         var aBlocks = (int) Math.pow(_stateA.getRange(), 3);
         var bBlocks = (int) Math.pow(_stateB.getRange(), 3);
-        AEQMod.logger.info("Calculating operation cost for link mode: {}, aBlocks: {}, bBlocks: {}",
-                getLinkMode(), aBlocks, bBlocks);
  
         switch (getLinkMode()) {
             case ENTITY_ONEWAY_TO_A:

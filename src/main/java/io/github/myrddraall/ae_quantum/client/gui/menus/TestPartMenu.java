@@ -9,12 +9,10 @@ import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.slot.RestrictedInputSlot;
 import appeng.util.ConfigInventory;
-import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.client.gui.slots.RestrictedSlot;
 import io.github.myrddraall.ae_quantum.client.gui.slots.ViewOnlySlot;
 import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterEntity;
-import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterStatePacket;
 import io.github.myrddraall.ae_quantum.common.parts.TestPart;
 import net.minecraft.world.entity.player.Inventory;
@@ -106,14 +104,14 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
 
     private void broadcastState() {
         if (isServerSide()) {
-            var thisState = this._thisSideEntity.getTeleporterState();
-            this.thisSide = thisState.getPacket();
-
             this._thisSideEntity.getTeleporterCapability().ifPresent(cap -> {
+                var thisState = this._thisSideEntity.getTeleporterState();
                 var link = cap.getLink(thisState.getFrequency());
-                var otherSideState = link.getOtherState(thisState);
-                if (otherSideState != null) {
-                    this.otherSide = otherSideState.getPacket();
+                var otherState = link.getOtherState(thisState);
+
+                this.thisSide = thisState.getPacket();
+                if (otherState != null) {
+                    this.otherSide = otherState.getPacket();
                 }
             });
         }

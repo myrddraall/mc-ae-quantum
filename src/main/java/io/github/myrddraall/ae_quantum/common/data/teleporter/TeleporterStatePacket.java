@@ -92,6 +92,14 @@ public record TeleporterStatePacket(
         buff.writeDouble(this.externalCapacitorMax);
     }
 
+    public double getCapacitorCharge() {
+        return this.internalCapacitorCharge() + this.externalCapacitorCharge();
+    }
+
+    public double getCapacitorChargeMax() {
+        return this.internalCapacitorMax() + this.externalCapacitorMax();
+    }
+
     public boolean isCharging() {
         return this.isChargingInternal() || this.isChargingExternal();
     }

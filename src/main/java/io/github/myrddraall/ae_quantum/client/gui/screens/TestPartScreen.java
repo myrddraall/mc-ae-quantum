@@ -22,12 +22,16 @@ import net.minecraft.world.entity.player.Inventory;
 public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
     private static final Logger logger = LoggerFactory.getLogger(TestPartScreen.class);
 
+    private final ProgressBar cooldownBarThis;
+    private final ProgressBar cooldownBarOther;
     private final ProgressBar energyBarThis;
     private final ProgressBar energyBarOther;
     private final BlitterWidget energySlotBg;
     private final BlitterWidget storageSlotBg;
     private final BlitterWidget energySlotBgOther;
     private final BlitterWidget storageSlotBgOther;
+    private final BlitterWidget cooldownBarBgThis;
+    private final BlitterWidget cooldownBarBgOther;
     private final BlitterWidget energyBarBgThis;
     private final BlitterWidget energyBarBgOther;
     private final TeleporterSendModeButton redstoneModeSend;
@@ -49,21 +53,53 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         storageSlotBgOther = new BlitterWidget(style.getImage("slotBg"));
         widgets.add("storageSlotBgOther", storageSlotBgOther);
 
+        cooldownBarBgThis = new BlitterWidget(style.getImage("energyBarBg"));
+        widgets.add("cooldownBarBgThis", cooldownBarBgThis);
+
+        cooldownBarBgOther = new BlitterWidget(style.getImage("energyBarBg"));
+        widgets.add("cooldownBarBgOther", cooldownBarBgOther);
+
         energyBarBgThis = new BlitterWidget(style.getImage("energyBarBg"));
         widgets.add("energyBarBgThis", energyBarBgThis);
 
         energyBarBgOther = new BlitterWidget(style.getImage("energyBarBg"));
         widgets.add("energyBarBgOther", energyBarBgOther);
 
-        energyBarThis = new ProgressBarWithTooltipFix(new IProgressProvider() {
+        cooldownBarThis = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
-                return menu.thisSide != null ? (int) menu.thisSide.internalCapacitorCharge() : 0;
+                return menu.thisSide != null ? (int) menu.thisSide.cooldown() : 0;
             }
 
             @Override
             public int getMaxProgress() {
-                return menu.thisSide != null ? (int) menu.thisSide.internalCapacitorMax() : 0;
+                return menu.thisSide != null ? (int) menu.thisSide.cooldownMax() : 1;
+            }
+        }, style.getImage("cooldownBar"), ProgressBar.Direction.VERTICAL);
+        widgets.add("cooldownBarThis", cooldownBarThis);
+
+        cooldownBarOther = new ProgressBarWithTooltipFix(new IProgressProvider() {
+            @Override
+            public int getCurrentProgress() {
+                return menu.otherSide != null ? (int) menu.otherSide.cooldown() : 0;
+            }
+
+            @Override
+            public int getMaxProgress() {
+                return menu.otherSide != null ? (int) menu.otherSide.cooldownMax() : 1;
+            }
+        }, style.getImage("cooldownBar"), ProgressBar.Direction.VERTICAL);
+        widgets.add("cooldownBarOther", cooldownBarOther);
+
+        energyBarThis = new ProgressBarWithTooltipFix(new IProgressProvider() {
+            @Override
+            public int getCurrentProgress() {
+                return menu.thisSide != null ? (int) menu.thisSide.getCapacitorCharge() : 0;
+            }
+
+            @Override
+            public int getMaxProgress() {
+                return menu.thisSide != null ? (int) menu.thisSide.getCapacitorChargeMax() : 1;
             }
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarThis", energyBarThis);
@@ -71,12 +107,12 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         energyBarOther = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
-                return menu.otherSide != null ? (int) menu.otherSide.internalCapacitorCharge() : 0;
+                return menu.otherSide != null ? (int) menu.otherSide.getCapacitorCharge() : 0;
             }
 
             @Override
             public int getMaxProgress() {
-                return menu.otherSide != null ? (int) menu.otherSide.internalCapacitorMax() : 0;
+                return menu.otherSide != null ? (int) menu.otherSide.getCapacitorChargeMax() : 1;
             }
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarOther", energyBarOther);
@@ -103,7 +139,8 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
 
         updateSettingsGui();
         updateOtherSideGui(linked);
-        updateProgressBars(linked);
+        updateCooldownProgressTooltips(linked);
+        updateEnergyProgressTooltips(linked);
     }
 
     private void updateSettingsGui() {
@@ -121,6 +158,8 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
 
     private void updateOtherSideGui(boolean linked) {
         if (!linked) {
+            cooldownBarBgOther.visible = false;
+            cooldownBarOther.visible = false;
             energyBarBgOther.visible = false;
             energyBarOther.visible = false;
             energySlotBgOther.visible = false;
@@ -128,6 +167,8 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
             setSlotsHidden(SlotSemantics.PROCESSING_OUTPUTS, true);
             setSlotsHidden(SlotSemantics.STORAGE, true);
         } else {
+            cooldownBarBgOther.visible = true;
+            cooldownBarOther.visible = true;
             energyBarBgOther.visible = true;
             energyBarOther.visible = true;
             energySlotBgOther.visible = true;
@@ -137,16 +178,16 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         }
     }
 
-    private void updateProgressBars(boolean linked) {
+    private void updateEnergyProgressTooltips(boolean linked) {
         var thisSide = menu.thisSide;
         var powerThis = GuiText.PowerAmountTooltip.text(
-                Platform.formatPower(thisSide.internalCapacitorCharge(), false),
-                Platform.formatPower(thisSide.internalCapacitorMax(), false));
+                Platform.formatPower(thisSide.getCapacitorCharge(), false),
+                Platform.formatPower(thisSide.getCapacitorChargeMax(), false));
         var rateThis = GuiText.PowerRateTooltip
                 .text(Platform.formatPower(thisSide.capacitorChargeRate(), true));
 
         var tooltipThis = powerThis;
-        if (thisSide.internalCapacitorCharge() < thisSide.capacitorChargeRate()) {
+        if (thisSide.isCharging()) {
             tooltipThis = powerThis.append("\n").append(rateThis);
         }
         energyBarThis.setFullMsg(tooltipThis);
@@ -155,17 +196,26 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
             var otherSide = menu.otherSide;
 
             var powerOther = GuiText.PowerAmountTooltip.text(
-                    Platform.formatPower(otherSide.internalCapacitorCharge(), false),
-                    Platform.formatPower(otherSide.internalCapacitorMax(), false));
+                    Platform.formatPower(otherSide.getCapacitorCharge(), false),
+                    Platform.formatPower(otherSide.getCapacitorChargeMax(), false));
             var rateOther = GuiText.PowerRateTooltip
                     .text(Platform.formatPower(otherSide.capacitorChargeRate(), true));
 
             var tooltipOther = powerOther;
-            if (otherSide.internalCapacitorCharge() < otherSide.capacitorChargeRate()) {
+            if (otherSide.isCharging()) {
                 tooltipOther = powerOther.append("\n").append(rateOther);
             }
 
             energyBarOther.setFullMsg(tooltipOther);
+        }
+
+    }
+
+    private void updateCooldownProgressTooltips(boolean linked) {
+        var cooldownText = GuiText.Cooldown.text();
+        cooldownBarThis.setFullMsg(cooldownText);
+        if (linked) {
+            cooldownBarOther.setFullMsg(cooldownText);
         }
 
     }
