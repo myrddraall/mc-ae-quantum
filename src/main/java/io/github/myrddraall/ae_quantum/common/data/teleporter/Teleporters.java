@@ -239,7 +239,6 @@ public class Teleporters {
                     sendEntitiesToSideA(link);
                 }
             }
-
         }
     }
 
