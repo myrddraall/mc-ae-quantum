@@ -11,4 +11,5 @@ public interface ITeleporterEntity {
     ItemStack getTeleporterModeUpgrade();
 
     ItemStack getTeleporterEnergyStorageUpgrade();
+    boolean scan();
 }

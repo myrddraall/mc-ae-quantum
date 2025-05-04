@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 public class TeleporterState {
     private static int _seed = 0;
@@ -45,6 +46,8 @@ public class TeleporterState {
     private TeleporterMode _mode;
     private boolean _isOnline;
     private int _range;
+    private int _cooldown;
+    private int _cooldownMax;
     private boolean _canRecieveEntity;
     private boolean _canSendEntity;
     private boolean _canRecieveSpace;
@@ -74,6 +77,8 @@ public class TeleporterState {
         this._mode = TeleporterMode.RECIEVE_ENTITY;
         this._isOnline = false;
         this._range = 1;
+        this._cooldown = 0;
+        this._cooldownMax = 200;
         this._canRecieveEntity = true;
         this._canSendEntity = false;
         this._canRecieveSpace = false;
@@ -91,7 +96,6 @@ public class TeleporterState {
 
     public TeleporterState(CompoundTag data) {
         this.deserializeNBT(data);
-
     }
 
     public void markDirty() {
@@ -191,6 +195,28 @@ public class TeleporterState {
     public void setRange(int range) {
         if (this._range != range) {
             this._range = range;
+            markDirty();
+        }
+    }
+
+    public int getCooldown() {
+        return _cooldown;
+    }
+
+    public void setCooldown(int cooldown) {
+        if (this._cooldown != cooldown) {
+            this._cooldown = cooldown;
+            markDirty();
+        }
+    }
+
+    public int getCooldownMax() {
+        return _cooldownMax;
+    }
+
+    public void setCooldownMax(int cooldownMax) {
+        if (this._cooldownMax != cooldownMax) {
+            this._cooldownMax = cooldownMax;
             markDirty();
         }
     }
@@ -343,7 +369,8 @@ public class TeleporterState {
     public TeleporterStatePacket getPacket() {
         if (_packet == null || _dirty) {
             _packet = new TeleporterStatePacket(
-                    _id, _frequency, _dimensionId, _position, _side, _mode, _isOnline, _range, _canRecieveEntity,
+                    _id, _frequency, _dimensionId, _position, _side, _mode, _isOnline, _range, _cooldown, _cooldownMax,
+                    _canRecieveEntity,
                     _canSendEntity, _canRecieveSpace, _canSendSpace, _sendMode, _recieveMode, _linkStatus,
                     _internalCapacitorCharge, _internalCapacitorMax, _internalCapacitorRate, _externalCapacitorCharge,
                     _externalCapacitorMax, _externalCapacitorRate);
@@ -357,6 +384,50 @@ public class TeleporterState {
         return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(_dimensionId));
     }
 
+    public AABB getAreaOfEffect() {
+        var halfRange = _range / 2f;
+        var centerPos = getPosition().relative(getSide(), Math.round(halfRange));
+        var centerX = centerPos.getX() + 0.5f;
+        var centerY = centerPos.getY() + 0.5f;
+        var centerZ = centerPos.getZ() + 0.5f;
+
+        var minX = centerX - halfRange;
+        var minY = centerY - halfRange;
+        var minZ = centerZ - halfRange;
+
+        var maxX = centerX + halfRange;
+        var maxY = centerY + halfRange;
+        var maxZ = centerZ + halfRange;
+
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    public boolean isLinked() {
+        return _linkStatus == LinkStatus.LINKED;
+    }
+
+    public boolean isOnCooldown() {
+
+        return _cooldown > 0;
+    }
+
+    public boolean canScan() {
+        return this.isOnline() && isLinked() && _canSendEntity;
+    }
+
+    public boolean isReadyToScan() {
+        return this.canScan() && !this.isOnCooldown();
+    }
+
+    public boolean scan(Teleporters cap) {
+        if (!this.isLinked()) {
+            return false;
+        }
+
+        var entity = cap.getTeleporterEntity(this);
+        return entity.scan();
+    }
+
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         tag.putLong("id", _id);
@@ -367,6 +438,8 @@ public class TeleporterState {
         tag.putString("mode", _mode.name());
         tag.putBoolean("isOnline", _isOnline);
         tag.putInt("range", _range);
+        tag.putInt("cooldown", _cooldown);
+        tag.putInt("cooldownMax", _cooldownMax);
         tag.putBoolean("canRecieveEntity", _canRecieveEntity);
         tag.putBoolean("canSendEntity", _canSendEntity);
         tag.putBoolean("canRecieveSpace", _canRecieveSpace);
@@ -394,6 +467,8 @@ public class TeleporterState {
         _mode = TeleporterMode.valueOf(tag.getString("mode"));
         _isOnline = tag.getBoolean("isOnline");
         _range = tag.getInt("range");
+        _cooldown = tag.getInt("cooldown");
+        _cooldown = tag.getInt("cooldownMax");
         _canRecieveEntity = tag.getBoolean("canRecieveEntity");
         _canSendEntity = tag.getBoolean("canSendEntity");
         _canRecieveSpace = tag.getBoolean("canRecieveSpace");

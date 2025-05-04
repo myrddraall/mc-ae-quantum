@@ -1,14 +1,10 @@
 package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import appeng.api.config.RedstoneMode;
-import appeng.core.definitions.AEItems;
 import appeng.menu.guisync.PacketWritable;
-import io.github.myrddraall.ae_quantum.AEQMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.item.ItemStack;
 
 public record TeleporterStatePacket(
         long id,
@@ -19,6 +15,8 @@ public record TeleporterStatePacket(
         TeleporterMode mode,
         boolean isOnline,
         int range,
+        int cooldown,
+        int cooldownMax,
         boolean canRecieveEntity,
         boolean canSendEntity,
         boolean canRecieveSpace,
@@ -45,6 +43,8 @@ public record TeleporterStatePacket(
                 buff.readEnum(TeleporterMode.class),
                 buff.readBoolean(),
                 buff.readInt(),
+                buff.readInt(),
+                buff.readInt(),
                 buff.readBoolean(),
                 buff.readBoolean(),
                 buff.readBoolean(),
@@ -63,7 +63,7 @@ public record TeleporterStatePacket(
     public TeleporterStatePacket() {
         this(
                 0, 0, "", BlockPos.ZERO, Direction.UP,
-                TeleporterMode.RECIEVE_ENTITY, false, 1, false, false, false, false,
+                TeleporterMode.RECIEVE_ENTITY, false, 1, 0, 200, false, false, false, false,
                 RedstoneMode.IGNORE, RedstoneMode.LOW_SIGNAL,
                 LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     }
@@ -78,6 +78,8 @@ public record TeleporterStatePacket(
         buff.writeEnum(this.mode);
         buff.writeBoolean(this.isOnline);
         buff.writeInt(this.range);
+        buff.writeInt(this.cooldown);
+        buff.writeInt(this.cooldownMax);
         buff.writeBoolean(this.canRecieveEntity);
         buff.writeBoolean(this.canSendEntity);
         buff.writeBoolean(this.canRecieveSpace);
@@ -97,17 +99,8 @@ public record TeleporterStatePacket(
         return this.internalCapacitorCharge < this.internalCapacitorMax;
     }
 
-    public static final String SIGNULARITY_FREQUENCY = "freq";
-
-    public static long frequencyFromSingularity(ItemStack singularity) {
-        if (singularity == null || singularity.isEmpty()
-                || !AEItems.QUANTUM_ENTANGLED_SINGULARITY.isSameAs(singularity)) {
-            return 0;
-        }
-        var tag = singularity.getTag();
-        if (tag == null || !tag.contains(SIGNULARITY_FREQUENCY, Tag.TAG_LONG)) {
-            return 0;
-        }
-        return tag.getLong(SIGNULARITY_FREQUENCY);
+    public boolean isOnCooldown() {
+        return this.cooldown > 0;
     }
+
 }

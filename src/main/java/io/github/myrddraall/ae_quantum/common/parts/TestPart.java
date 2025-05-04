@@ -2,8 +2,6 @@ package io.github.myrddraall.ae_quantum.common.parts;
 
 import java.util.List;
 
-import javax.annotation.Nullable;
-
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -47,8 +45,6 @@ import io.github.myrddraall.ae_quantum.common.data.teleporter.LinkStatus;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
-// import io.github.myrddraall.ae_quantum.common.data.teleporter.old.ITeleporterPad;
-// import io.github.myrddraall.ae_quantum.common.data.teleporter.old.TeleporterSide;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -59,7 +55,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.LazyOptional;
 
@@ -191,7 +186,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     @Override
     protected void onSettingChanged(IConfigManager manager, Setting<?> setting) {
         super.onSettingChanged(manager, setting);
-        // logger.info("Setting changed: {}: {}", setting.getName(), setting.getValue(manager));
+        // logger.info("Setting changed: {}: {}", setting.getName(),
+        // setting.getValue(manager));
         updateRedstoneState();
 
         if (isInPulseMode()) {
@@ -328,8 +324,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         }
 
         if (updated) {
-            // logger.info("Grid state changed: online={}, active={}, powered={}", _isGridOnline, _isGidActive,
-            //         _isGidPowered);
             if (isGridReady()) {
                 alertDevice();
             }
@@ -338,27 +332,25 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void updateTeleporterState() {
-        getTeleporterCapability().ifPresent(cap -> {
-            // var oldFreq = _state.getFrequency();
-            _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
-            logger.info("Update teleporter state: {} - {}", _state.getId(), _state.getFrequency());
-            _state.setCanRecieveEntity(canRecieveEntity());
-            _state.setCanSendEntity(canSendEntity());
-            _state.setCanRecieveSpace(canRecieveSpace());
-            _state.setCanSendSpace(canSendSpace());
-            _state.setSendMode(getTeleporterSendMode());
-            _state.setRecieveMode(getTeleporterRecieveMode());
-            _state.setRange(getTeleporterScanRange());
-            _state.setSide(getSide());
-            _state.setDimensionId(getLevel().dimension().location().toString());
-            _state.setPosition(getBlockEntity().getBlockPos());
-            _state.setMode(getTeleporterMode());
-            _state.setPosition(getBlockEntity().getBlockPos());
-            _state.setOnline(isGridReady());
-            if(_state.isDirty()){
-                saveChanges();
-            }
-        });
+        _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
+        logger.info("Update teleporter state: {} - {}", _state.getId(), _state.getFrequency());
+        _state.setCanRecieveEntity(canRecieveEntity());
+        _state.setCanSendEntity(canSendEntity());
+        _state.setCanRecieveSpace(canRecieveSpace());
+        _state.setCanSendSpace(canSendSpace());
+        _state.setSendMode(getTeleporterSendMode());
+        _state.setRecieveMode(getTeleporterRecieveMode());
+        _state.setRange(getTeleporterScanRange());
+        _state.setCooldownMax(200);
+        _state.setSide(getSide());
+        _state.setDimensionId(getLevel().dimension().location().toString());
+        _state.setPosition(getBlockEntity().getBlockPos());
+        _state.setMode(getTeleporterMode());
+        _state.setPosition(getBlockEntity().getBlockPos());
+        _state.setOnline(isGridReady());
+        if (_state.isDirty()) {
+            saveChanges();
+        }
     }
 
     public void updateTeleporterConnection() {
@@ -371,18 +363,20 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void disconnectTeleporter() {
-        if(!_initialized) {
+        if (!_initialized) {
             return;
         }
         getTeleporterCapability().ifPresent(cap -> {
-            logger.info("Disconnect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(), _state.isOnline());
+            logger.info("Disconnect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(),
+                    _state.isOnline());
             cap.disconnect(_state);
         });
     }
 
     public void connectTeleporter() {
         getTeleporterCapability().ifPresent(cap -> {
-            logger.info("Connect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(), _state.isOnline());
+            logger.info("Connect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(),
+                    _state.isOnline());
             if (_state.isOnline()) {
                 _initialized = true;
                 cap.connect(_state);
@@ -392,10 +386,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     private boolean isGridReady() {
         return _isGridOnline && _isGidActive && _isGidPowered;
-    }
-
-    private boolean canWork() {
-        return _isGridOnline;
     }
 
     @Override
@@ -430,6 +420,71 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         return TestPartMenu.TYPE;
     }
 
+    private boolean canCharge() {
+        return isOnline() && !isCapacitorFull();
+    }
+
+    private boolean canScan() {
+        return isLinked() && !_state.isOnCooldown();
+    }
+
+    private boolean isLinked() {
+        return isOnline() && _state.getLinkStatus() == LinkStatus.LINKED;
+    }
+
+    private boolean isOnline() {
+        return isGridReady() && _state.isOnline();
+    }
+
+    // public boolean shouldScan() {
+    // return isGridReady() && _state.isOnline() && _state.getFrequency() != 0 &&
+    // _state.getId() != 0 && _state.getCooldown() == 0;
+    // }
+
+    private boolean canWork() {
+        return canCharge() || canScan();
+    }
+
+    private void chargeCapacitor(IGridNode gridNode, int ticksElapsed) {
+        var grid = gridNode.getGrid();
+        var energyService = grid.getEnergyService();
+        var currentPower = _state.getInternalCapacitorCharge();
+        var maxPower = _state.getInternalCapacitorMax();
+        if (currentPower < maxPower) {
+            var requiredPower = maxPower - currentPower;
+            var powerRequest = energyService.extractAEPower(
+                    Math.min(_state.getInternalCapacitorRate() * ticksElapsed, requiredPower),
+                    Actionable.MODULATE, PowerMultiplier.ONE);
+            if (powerRequest > 0) {
+                _state.setInternalCapacitorCharge(_state.getInternalCapacitorCharge() + powerRequest);
+                saveChanges();
+            }
+        }
+
+        maxPower = _state.getExternalCapacitorMax();
+        if (maxPower > 0) {
+            currentPower = _state.getExternalCapacitorCharge();
+            if (currentPower < maxPower) {
+                var requiredPower = maxPower - currentPower;
+                var powerRequest = energyService.extractAEPower(
+                        Math.min(_state.getExternalCapacitorRate() * ticksElapsed, requiredPower),
+                        Actionable.MODULATE, PowerMultiplier.ONE);
+                if (powerRequest > 0) {
+                    chargeEnergyCell(powerRequest);
+                }
+            }
+        }
+
+    }
+
+    public boolean scan() {
+        if (!canScan()) {
+            return false;
+        }
+        var entities = detectEntities();
+        return entities != null && !entities.isEmpty();
+    }
+
     @Override
     public TickingRequest getTickingRequest(IGridNode arg0) {
         return new TickingRequest(_tickRates.getMin(), _tickRates.getMax(), isSleeping(), true);
@@ -437,50 +492,19 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public TickRateModulation tickingRequest(IGridNode gridNode, int ticksElapsed) {
-        if (!isGridReady() || (!canWork() && !isCapacitorFull())) {
+        if (!canCharge()) {
             return TickRateModulation.SLEEP;
         }
         TickRateModulation tickRate = TickRateModulation.IDLE;
-        var grid = gridNode.getGrid();
-        // AEQMod.logger.info("Ticking: {} - {}", isCapacitorFull());
-        if (!isCapacitorFull()) {
-            if (!_isCharging) {
-                _isCharging = true;
-                tickRate = TickRateModulation.URGENT;
-            } else {
-                var energyService = grid.getEnergyService();
-                var currentPower = _state.getInternalCapacitorCharge();
-                var maxPower = _state.getInternalCapacitorMax();
-                if (currentPower < maxPower) {
-                    var requiredPower = maxPower - currentPower;
-                    var powerRequest = energyService.extractAEPower(
-                            Math.min(_state.getInternalCapacitorRate() * ticksElapsed, requiredPower),
-                            Actionable.MODULATE, PowerMultiplier.ONE);
-                    if (powerRequest > 0) {
-                        _state.setInternalCapacitorCharge(_state.getInternalCapacitorCharge() + powerRequest);
-                        saveChanges();
-                    }
-                }
 
-                maxPower = _state.getExternalCapacitorMax();
-                if (maxPower > 0) {
-                    currentPower = _state.getExternalCapacitorCharge();
-                    if (currentPower < maxPower) {
-                        var requiredPower = maxPower - currentPower;
-                        var powerRequest = energyService.extractAEPower(
-                                Math.min(_state.getExternalCapacitorRate() * ticksElapsed, requiredPower),
-                                Actionable.MODULATE, PowerMultiplier.ONE);
-                        if (powerRequest > 0) {
-                            chargeEnergyCell(powerRequest);
-                        }
-                    }
-                }
-                if (!isCapacitorFull()) {
-                    tickRate = TickRateModulation.URGENT;
-                }
-            }
+        if (!_isCharging) {
+            _isCharging = true;
+            tickRate = TickRateModulation.URGENT;
         } else {
-            _isCharging = false;
+            chargeCapacitor(gridNode, ticksElapsed);
+            if (!isCapacitorFull()) {
+                tickRate = TickRateModulation.URGENT;
+            }
         }
         return tickRate;
     }
@@ -503,23 +527,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         });
     }
 
-    @Nullable
     private List<Entity> detectEntities() {
-
-        var blockEntity = getBlockEntity();
-        if (blockEntity != null) {
-            // logger.info("Search for entities in front of TestPart");
-            var adjacentPos = blockEntity.getBlockPos().relative(getSide());
-            var level = blockEntity.getLevel();
-            // level.addParticle(ParticleTypes.GLOW, adjacentPos.getX() + 0.5,
-            // adjacentPos.getY() + 0.5,
-            // adjacentPos.getZ() + 0.5, 0, 0, 0);
-
-            var boundingBox = new AABB(adjacentPos);
-            // logger.info("Bounding box: {}", boundingBox);
-            return getLevel().getEntities(null, boundingBox);
-        }
-        return null;
+        logger.info("Detect entities: {} - {}", getTeleporterId(), _state.getAreaOfEffect());
+        return getLevel().getEntities(null, _state.getAreaOfEffect());
     }
 
     @Override
@@ -569,7 +579,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void readFromNBT(CompoundTag data) {
-        // logger.info("!!! Reading from NBT");
         _isLoading = true;
         try {
             super.readFromNBT(data);
@@ -710,28 +719,11 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         return _singularityInv.getStackInSlot(0);
     }
 
-    // @Override
-    // public void onTeleporterLinkUpdated(@Nullable TeleporterSide other) {
-    // this._state.setLinkStatus(getTeleporterLinkStatus());
-    // }
-
     public LinkStatus getTeleporterLinkStatus() {
         return getTeleporterCapability()
                 .map(cap -> cap.getLinkStatus(_state.getFrequency()))
                 .orElse(LinkStatus.EMPTY);
     }
-
-    // public TeleporterSide getOtherSideTeleporterPad() {
-    // return getTeleporterPadCapability()
-    // .filter(cap -> cap.getTeleporterPad(getTeleporterId()) != null)
-    // .map(cap -> cap.getTeleporterPad(getTeleporterId()).getOtherSide())
-    // .orElse(null);
-    // }
-
-    // public ITeleporterPad getOtherSideTeleporterPadImpl() {
-    // var other = getOtherSideTeleporterPad();
-    // return other == null ? null : other.getPad();
-    // }
 
     private static class EntangledSingularityFilter implements IAEItemFilter {
         @Override
@@ -760,25 +752,20 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     // @Override
-    // public TeleporterStatePacket getTeleporterData() {
-    // return new TeleporterStatePacket(
-    // getTeleporterId(),
-    // _frequency,
-    // getLevel().dimension().location().toString(),
-    // getBlockEntity().getBlockPos(),
-    // getSide(),
-    // getTeleporterMode(),
-    // getTeleporterScanRange(),
-    // canRecieveEntity(),
-    // canSendEntity(),
-    // canRecieveSpace(),
-    // canSendSpace(),
-    // getTeleporterSendMode(),
-    // getTeleporterRecieveMode(),
-    // getTeleporterLinkStatus(),
-    // _internalCapacitorCharge,
-    // _internalCapacitorMax,
-    // _internalCapacitorRate);
+    // public void renderDynamic(float partialTicks, PoseStack poseStack,
+    // MultiBufferSource buffers, int combinedLightIn, int combinedOverlayIn){
+    // super.renderDynamic(partialTicks, poseStack, buffers, combinedLightIn,
+    // combinedOverlayIn);
+    // this.updateTeleporterState();
+    // logger.info("Render dynamic: {} - {}", getTeleporterId(),
+    // _state.getAreaOfEffect());
+
+    // AABBRenderer.drawAABB(_state.getAreaOfEffect(), 1.0f, 0.0f, 0.0f, 1.0f);
+    // }
+
+    // @Override
+    // public boolean requireDynamicRender(){
+    // return true;
     // }
 
 }
