@@ -447,7 +447,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         if (currentPower < maxPower) {
             var requiredPower = maxPower - currentPower;
             var powerRequest = energyService.extractAEPower(
-                    Math.min(_state.getInternalCapacitorRate() * ticksElapsed, requiredPower),
+                    Math.min(_state.getCapacitorChargeRate() * ticksElapsed, requiredPower),
                     Actionable.MODULATE, PowerMultiplier.ONE);
             if (powerRequest > 0) {
                 _state.setInternalCapacitorCharge(_state.getInternalCapacitorCharge() + powerRequest);
@@ -461,7 +461,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
             if (currentPower < maxPower) {
                 var requiredPower = maxPower - currentPower;
                 var powerRequest = energyService.extractAEPower(
-                        Math.min(_state.getExternalCapacitorRate() * ticksElapsed, requiredPower),
+                        Math.min(_state.getCapacitorChargeRate() * ticksElapsed, requiredPower),
                         Actionable.MODULATE, PowerMultiplier.ONE);
                 if (powerRequest > 0) {
                     chargeEnergyCell(powerRequest);

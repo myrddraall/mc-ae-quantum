@@ -143,10 +143,10 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
                 Platform.formatPower(thisSide.internalCapacitorCharge(), false),
                 Platform.formatPower(thisSide.internalCapacitorMax(), false));
         var rateThis = GuiText.PowerRateTooltip
-                .text(Platform.formatPower(thisSide.internalCapacitorRate(), true));
+                .text(Platform.formatPower(thisSide.capacitorChargeRate(), true));
 
         var tooltipThis = powerThis;
-        if (thisSide.internalCapacitorCharge() < thisSide.internalCapacitorRate()) {
+        if (thisSide.internalCapacitorCharge() < thisSide.capacitorChargeRate()) {
             tooltipThis = powerThis.append("\n").append(rateThis);
         }
         energyBarThis.setFullMsg(tooltipThis);
@@ -158,10 +158,10 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
                     Platform.formatPower(otherSide.internalCapacitorCharge(), false),
                     Platform.formatPower(otherSide.internalCapacitorMax(), false));
             var rateOther = GuiText.PowerRateTooltip
-                    .text(Platform.formatPower(otherSide.internalCapacitorRate(), true));
+                    .text(Platform.formatPower(otherSide.capacitorChargeRate(), true));
 
             var tooltipOther = powerOther;
-            if (otherSide.internalCapacitorCharge() < otherSide.internalCapacitorRate()) {
+            if (otherSide.internalCapacitorCharge() < otherSide.capacitorChargeRate()) {
                 tooltipOther = powerOther.append("\n").append(rateOther);
             }
 
