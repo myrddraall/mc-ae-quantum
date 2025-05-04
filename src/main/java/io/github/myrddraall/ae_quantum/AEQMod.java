@@ -1,5 +1,7 @@
 package io.github.myrddraall.ae_quantum;
 
+
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -7,8 +9,11 @@ import io.github.myrddraall.ae_quantum.common.AEQAEParts;
 import io.github.myrddraall.ae_quantum.common.AEQBlocks;
 import io.github.myrddraall.ae_quantum.common.AEQItems;
 import io.github.myrddraall.ae_quantum.common.AEQMenus;
+import io.github.myrddraall.ae_quantum.common.config.Config;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 
 @Mod(AEQMod.MODID)
 public class AEQMod {
@@ -20,6 +25,7 @@ public class AEQMod {
     public AEQMod() {
         if (!bootstrapped) {
             bootstrapped = true;
+            ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
             logger.info("AEQMod is initializing...");
             AEQBlocks.initialize();
             AEQAEParts.initialize();

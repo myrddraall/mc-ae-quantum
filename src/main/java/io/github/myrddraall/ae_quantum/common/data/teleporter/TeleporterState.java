@@ -6,6 +6,7 @@ import java.util.function.BiConsumer;
 import appeng.api.config.RedstoneMode;
 import appeng.core.definitions.AEItems;
 import io.github.myrddraall.ae_quantum.AEQMod;
+import io.github.myrddraall.ae_quantum.common.config.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -13,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -46,6 +48,7 @@ public class TeleporterState {
     private TeleporterMode _mode;
     private boolean _isOnline;
     private int _range;
+    private int _energyUpgrades;
     private int _cooldown;
     private int _cooldownMax;
     private boolean _canRecieveEntity;
@@ -56,11 +59,9 @@ public class TeleporterState {
     private RedstoneMode _recieveMode;
     private LinkStatus _linkStatus;
     private double _internalCapacitorCharge;
-    private double _internalCapacitorMax;
-    private double _internalCapacitorRate;
     private double _externalCapacitorCharge;
     private double _externalCapacitorMax;
-    private double _externalCapacitorRate;
+
     private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) -> {
     };
 
@@ -77,6 +78,7 @@ public class TeleporterState {
         this._mode = TeleporterMode.RECIEVE_ENTITY;
         this._isOnline = false;
         this._range = 1;
+        this._energyUpgrades = 0;
         this._cooldown = 0;
         this._cooldownMax = 200;
         this._canRecieveEntity = true;
@@ -87,11 +89,11 @@ public class TeleporterState {
         this._recieveMode = RedstoneMode.LOW_SIGNAL;
         this._linkStatus = LinkStatus.EMPTY;
         this._internalCapacitorCharge = 0.0;
-        this._internalCapacitorMax = 50000;
-        this._internalCapacitorRate = 250;
+        // this._internalCapacitorMax = 50000;
+        // this._internalCapacitorRate = 250;
         this._externalCapacitorCharge = 0.0;
         this._externalCapacitorMax = 50000;
-        this._externalCapacitorRate = 250;
+        // this._externalCapacitorRate = 250;
     }
 
     public TeleporterState(CompoundTag data) {
@@ -210,17 +212,6 @@ public class TeleporterState {
         }
     }
 
-    public int getCooldownMax() {
-        return _cooldownMax;
-    }
-
-    public void setCooldownMax(int cooldownMax) {
-        if (this._cooldownMax != cooldownMax) {
-            this._cooldownMax = cooldownMax;
-            markDirty();
-        }
-    }
-
     public boolean canRecieveEntity() {
         return _canRecieveEntity;
     }
@@ -300,6 +291,19 @@ public class TeleporterState {
         }
     }
 
+    public double getCapacitorChargeRate() {
+        return Config.teleportChargeRate
+                + (Config.teleportChargeRate * Config.teleportChargeRatePerCard * _energyUpgrades);
+    }
+
+    public double getCapacitorCharge() {
+        return _internalCapacitorCharge + _externalCapacitorCharge;
+    }
+
+    public double getCapacitorMax() {
+        return getInternalCapacitorMax() + _externalCapacitorMax;
+    }
+
     public double getInternalCapacitorCharge() {
         return _internalCapacitorCharge;
     }
@@ -312,25 +316,7 @@ public class TeleporterState {
     }
 
     public double getInternalCapacitorMax() {
-        return _internalCapacitorMax;
-    }
-
-    public void setInternalCapacitorMax(double internalCapacitorMax) {
-        if (this._internalCapacitorMax != internalCapacitorMax) {
-            this._internalCapacitorMax = internalCapacitorMax;
-            markDirty();
-        }
-    }
-
-    public double getInternalCapacitorRate() {
-        return _internalCapacitorRate;
-    }
-
-    public void setInternalCapacitorRate(double internalCapacitorRate) {
-        if (this._internalCapacitorRate != internalCapacitorRate) {
-            this._internalCapacitorRate = internalCapacitorRate;
-            markDirty();
-        }
+        return Config.teleportInternalCapacitor;
     }
 
     public double getExternalCapacitorCharge() {
@@ -355,13 +341,13 @@ public class TeleporterState {
         }
     }
 
-    public double getExternalCapacitorRate() {
-        return _externalCapacitorRate;
+    public int getCooldownMax() {
+        return _cooldownMax;
     }
 
-    public void setExternalCapacitorRate(double externalCapacitorRate) {
-        if (this._externalCapacitorRate != externalCapacitorRate) {
-            this._externalCapacitorRate = externalCapacitorRate;
+    public void setCooldownMax(int cooldownMax) {
+        if (this._cooldownMax != cooldownMax) {
+            this._cooldownMax = cooldownMax;
             markDirty();
         }
     }
@@ -372,8 +358,9 @@ public class TeleporterState {
                     _id, _frequency, _dimensionId, _position, _side, _mode, _isOnline, _range, _cooldown, _cooldownMax,
                     _canRecieveEntity,
                     _canSendEntity, _canRecieveSpace, _canSendSpace, _sendMode, _recieveMode, _linkStatus,
-                    _internalCapacitorCharge, _internalCapacitorMax, _internalCapacitorRate, _externalCapacitorCharge,
-                    _externalCapacitorMax, _externalCapacitorRate);
+                    _internalCapacitorCharge, getInternalCapacitorMax(), getCapacitorChargeRate(),
+                    _externalCapacitorCharge,
+                    _externalCapacitorMax);
             AEQMod.logger.info("update packet: " + _packet);
             markPristine();
         }
@@ -382,6 +369,49 @@ public class TeleporterState {
 
     public ResourceKey<Level> getDimensionKey() {
         return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(_dimensionId));
+    }
+
+    public boolean isLinked() {
+        return _linkStatus == LinkStatus.LINKED;
+    }
+
+    public boolean isOnCooldown() {
+
+        return _cooldown > 0;
+    }
+
+    public boolean canScan() {
+        return this.isOnline() && isLinked() && (_canSendEntity || _canSendSpace);
+    }
+
+    public boolean canRecieve() {
+        return this.isOnline() && isLinked() && (_canRecieveEntity || _canRecieveSpace);
+    }
+
+    public boolean isReadyToScan() {
+        return this.canScan() && !this.isOnCooldown();
+    }
+
+    public boolean isReadyToRecieve() {
+        return this.canRecieve() && !this.isOnCooldown();
+    }
+
+    public boolean scan(Teleporters cap) {
+        if (!this.isLinked()) {
+            return false;
+        }
+        AEQMod.logger.info("Scanning for entities in range: " + _range);
+        var entity = cap.getTeleporterEntity(this);
+        this.setCooldown(_cooldownMax);
+        return entity.scan();
+    }
+
+    public ServerLevel getLevel(Teleporters cap) {
+        return cap.getLevel(this);
+    }
+
+    public TeleporterArea getAreaOfEffect(Teleporters cap) {
+        return new TeleporterArea(getLevel(cap), getAreaOfEffect());
     }
 
     public AABB getAreaOfEffect() {
@@ -400,32 +430,6 @@ public class TeleporterState {
         var maxZ = centerZ + halfRange;
 
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-    }
-
-    public boolean isLinked() {
-        return _linkStatus == LinkStatus.LINKED;
-    }
-
-    public boolean isOnCooldown() {
-
-        return _cooldown > 0;
-    }
-
-    public boolean canScan() {
-        return this.isOnline() && isLinked() && _canSendEntity;
-    }
-
-    public boolean isReadyToScan() {
-        return this.canScan() && !this.isOnCooldown();
-    }
-
-    public boolean scan(Teleporters cap) {
-        if (!this.isLinked()) {
-            return false;
-        }
-
-        var entity = cap.getTeleporterEntity(this);
-        return entity.scan();
     }
 
     public CompoundTag serializeNBT() {
@@ -448,11 +452,8 @@ public class TeleporterState {
         tag.putString("recieveMode", _recieveMode.name());
         tag.putString("linkStatus", _linkStatus.name());
         tag.putDouble("internalCapacitorCharge", _internalCapacitorCharge);
-        tag.putDouble("internalCapacitorMax", _internalCapacitorMax);
-        tag.putDouble("internalCapacitorRate", _internalCapacitorRate);
         tag.putDouble("externalCapacitorCharge", _externalCapacitorCharge);
         tag.putDouble("externalCapacitorMax", _externalCapacitorMax);
-        tag.putDouble("externalCapacitorRate", _externalCapacitorRate);
 
         return tag;
     }
@@ -477,11 +478,8 @@ public class TeleporterState {
         _recieveMode = RedstoneMode.valueOf(tag.getString("recieveMode"));
         _linkStatus = LinkStatus.valueOf(tag.getString("linkStatus"));
         _internalCapacitorCharge = tag.getDouble("internalCapacitorCharge");
-        _internalCapacitorMax = tag.getDouble("internalCapacitorMax");
-        _internalCapacitorRate = tag.getDouble("internalCapacitorRate");
         _externalCapacitorCharge = tag.getDouble("externalCapacitorCharge");
         _externalCapacitorMax = tag.getDouble("externalCapacitorMax");
-        _externalCapacitorRate = tag.getDouble("externalCapacitorRate");
         markDirty();
     }
 }

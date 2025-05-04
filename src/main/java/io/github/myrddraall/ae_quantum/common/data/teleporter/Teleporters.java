@@ -1,12 +1,29 @@
 package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import appeng.api.parts.IPartHost;
 import io.github.myrddraall.ae_quantum.AEQMod;
+import io.github.myrddraall.ae_quantum.common.config.Config;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.LinkMode;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.entity.Visibility;
+import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -38,17 +55,10 @@ public class Teleporters {
         _overworld = overworld;
     }
 
-    @SuppressWarnings("null")
-    public ITeleporterEntity getTeleporterEntity(long id) {
-        var foundLink = _teleporterFrequencies.values().stream()
-                .filter(link -> (link.getStateA() != null && link.getStateA().getId() == id)
-                        || (link.getStateB() != null && link.getStateB().getId() == id))
-                .findFirst()
-                .orElse(null);
-        if (foundLink != null) {
-            return getTeleporterEntity(
-                    foundLink.getStateA() != null && foundLink.getStateA().getId() == id ? foundLink.getStateA()
-                            : foundLink.getStateB());
+    public ServerLevel getLevel(TeleporterState state) {
+        var dim = state.getDimensionKey();
+        if (dim != null) {
+            return _overworld.getServer().getLevel(dim);
         }
         return null;
     }
@@ -61,6 +71,21 @@ public class Teleporters {
             if (level != null) {
                 return level.getBlockEntity(pos);
             }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("null")
+    public ITeleporterEntity getTeleporterEntity(long id) {
+        var foundLink = _teleporterFrequencies.values().stream()
+                .filter(link -> (link.getStateA() != null && link.getStateA().getId() == id)
+                        || (link.getStateB() != null && link.getStateB().getId() == id))
+                .findFirst()
+                .orElse(null);
+        if (foundLink != null) {
+            return getTeleporterEntity(
+                    foundLink.getStateA() != null && foundLink.getStateA().getId() == id ? foundLink.getStateA()
+                            : foundLink.getStateB());
         }
         return null;
     }
@@ -167,95 +192,241 @@ public class Teleporters {
     }
 
     private void updateCooldowns(TeleporterLink link) {
+        var linkMode = link.getLinkMode();
         var stateA = link.getStateA();
-        if (stateA != null && stateA.isOnCooldown()) {
-            stateA.setCooldown(stateA.getCooldown() - 1);
-        }
         var stateB = link.getStateB();
-        if (stateB != null && stateB.isOnCooldown()) {
-            stateB.setCooldown(stateB.getCooldown() - 1);
+
+        if (linkMode == LinkMode.NONE) {
+            if (stateA != null) {
+                stateA.setCooldown(0);
+                stateA.setCooldownMax(1);
+            }
+            if (stateB != null) {
+                stateB.setCooldown(0);
+                stateB.setCooldownMax(1);
+            }
+            return;
+        }
+
+        switch (linkMode) {
+            case ENTITY_ONEWAY_TO_A:
+                if (stateA != null) {
+                    stateA.setCooldownMax(Config.teleportRecieveEntityCooldown);
+
+                }
+                if (stateB != null) {
+                    stateB.setCooldownMax(Config.teleportSendEntityCooldown);
+                }
+                break;
+            case ENTITY_ONEWAY_TO_B:
+                if (stateA != null) {
+                    stateA.setCooldownMax(Config.teleportSendEntityCooldown);
+
+                }
+                if (stateB != null) {
+                    stateB.setCooldownMax(Config.teleportRecieveEntityCooldown);
+
+                }
+                break;
+            case ENTITY_TWOWAY:
+                if (stateA != null) {
+                    stateA.setCooldownMax(
+                            Math.max(Config.teleportSendEntityCooldown, Config.teleportRecieveEntityCooldown));
+                }
+                if (stateB != null) {
+                    stateB.setCooldownMax(
+                            Math.max(Config.teleportSendEntityCooldown, Config.teleportRecieveEntityCooldown));
+                }
+                break;
+            case SPATIAL_TWOWAY:
+                if (stateA != null) {
+                    stateA.setCooldownMax(Config.teleportSpatialCooldown);
+                }
+                if (stateB != null) {
+                    stateB.setCooldownMax(Config.teleportSpatialCooldown);
+                }
+                break;
+            default:
+                break;
+
+        }
+
+        if (stateA != null) {
+            if (stateA.isOnCooldown()) {
+                stateA.setCooldown(stateA.getCooldown() - 1);
+            }
+        }
+        if (stateB != null) {
+            if (stateB.isOnCooldown()) {
+                stateB.setCooldown(stateB.getCooldown() - 1);
+            }
         }
     }
 
     private void scan(TeleporterLink link) {
         var stateA = link.getStateA();
         var stateB = link.getStateB();
-        if (link.isLinked() && stateA != null && stateB != null) {
-            var foundA = false;
-            var foundB = false;
-            if (stateA.canScan() && stateB.canScan()) {
-                if (stateA.isReadyToScan() && stateB.isReadyToScan()) {
-                    if (stateA.scan(this)) {
-                        foundA = true;
-                    }
-                    if (stateB.scan(this)) {
-                        foundB = true;
-                    }
-                    stateA.setCooldown(stateA.getCooldownMax());
-                    stateB.setCooldown(stateB.getCooldownMax());
-                }
-            } else if (stateA.canScan()) {
-                if (stateA.isReadyToScan()) {
-                    if (stateA.scan(this)) {
-                        foundA = true;
-                    }
-                    stateA.setCooldown(stateA.getCooldownMax());
-                }
-            } else if (stateB.canScan()) {
-                if (stateB.isReadyToScan()) {
-                    if (stateB.scan(this)) {
-                        foundB = true;
-                    }
-                    stateB.setCooldown(stateB.getCooldownMax());
-                }
+        var linkMode = link.getLinkMode();
+        if (linkMode != LinkMode.NONE && stateA != null && stateB != null) {
+            if (!link.hasSufficientEnergyForOperation()) {
+                return;
             }
 
-            if (foundA && foundB) {
-                AEQMod.logger.info("Teleporters found both: {} {}", stateA.getId(), stateB.getId());
-                if (stateA.canSendSpace() && stateA.canRecieveSpace() && stateB.canSendSpace()
-                        && stateB.canRecieveSpace()) {
-                    swapSpace(link);
-                } else if (stateA.canSendEntity() && stateB.canRecieveEntity() && stateB.canSendEntity()
-                        && stateA.canRecieveEntity()) {
-                    swapEntities(link);
-                } else if (stateA.canSendEntity() && stateB.canRecieveEntity()) {
-                    sendEntitiesToSideB(link);
-                } else if (stateB.canSendEntity() && stateA.canRecieveEntity()) {
-                    sendEntitiesToSideA(link);
-                }
-
-            } else if (foundA) {
-                if (stateA.canSendSpace() && stateA.canRecieveSpace() && stateB.canSendSpace()
-                        && stateB.canRecieveSpace()) {
-                    swapSpace(link);
-                } else if (stateA.canSendEntity() && stateB.canRecieveEntity()) {
-                    sendEntitiesToSideB(link);
-                }
-            } else if (foundB) {
-                if (stateA.canSendSpace() && stateA.canRecieveSpace() && stateB.canSendSpace()
-                        && stateB.canRecieveSpace()) {
-                    swapSpace(link);
-                } else if (stateB.canSendEntity() && stateA.canRecieveEntity()) {
-                    sendEntitiesToSideA(link);
-                }
+            switch (linkMode) {
+                case ENTITY_ONEWAY_TO_A:
+                    if (stateB.isReadyToScan() && stateA.isReadyToRecieve()) {
+                        if (stateB.scan(this)) {
+                            sendEntitiesToSideA(link);
+                        }
+                    }
+                    break;
+                case ENTITY_ONEWAY_TO_B:
+                    if (stateA.isReadyToScan() && stateB.isReadyToRecieve()) {
+                        if (stateA.scan(this)) {
+                            sendEntitiesToSideB(link);
+                        }
+                    }
+                    break;
+                case ENTITY_TWOWAY:
+                    if (stateA.isReadyToScan() && stateB.isReadyToScan() && stateA.isReadyToRecieve()
+                            && stateB.isReadyToRecieve()) {
+                        var foundA = stateA.scan(this);
+                        var foundB = stateB.scan(this);
+                        if (foundA || foundB) {
+                            swapEntities(link);
+                        }
+                    }
+                    break;
+                case SPATIAL_TWOWAY:
+                    if (stateA.isReadyToScan() && stateB.isReadyToScan() && stateA.isReadyToRecieve()
+                            && stateB.isReadyToRecieve()) {
+                        var foundA = stateA.scan(this);
+                        var foundB = stateB.scan(this);
+                        if (foundA || foundB) {
+                            swapSpace(link);
+                        }
+                    }
+                    break;
+                default:
+                    break;
             }
         }
     }
 
     private void swapSpace(TeleporterLink link) {
-        AEQMod.logger.info("Teleporters swap space: {} {}", link.getStateA().getId(), link.getStateB().getId());
+        var cost = link.calculateOperationCost();
+        AEQMod.logger.info("Teleporters swap space. cost: {}", cost);
     }
 
     private void swapEntities(TeleporterLink link) {
-        AEQMod.logger.info("Teleporters swap entities: {} {}", link.getStateA().getId(), link.getStateB().getId());
+        var cost = link.calculateOperationCost();
+        AEQMod.logger.info("Teleporters swap entities. cost: {}", cost);
     }
 
     private void sendEntitiesToSideA(TeleporterLink link) {
-        AEQMod.logger.info("Teleporters send entities to side A: {} {}", link.getStateA().getId(), link.getStateB().getId());
+        var cost = link.calculateOperationCost();
+        AEQMod.logger.info("Teleporters send entities to side A. cost: {}", cost);
     }
 
     private void sendEntitiesToSideB(TeleporterLink link) {
-        AEQMod.logger.info("Teleporters send entities to side B: {} {}", link.getStateA().getId(), link.getStateB().getId());
+        var cost = link.calculateOperationCost();
+        AEQMod.logger.info("Teleporters send entities to side B. cost: {}", cost);
+    }
+    // Util derived from From AE2 source
+
+    public Entity teleportEntity(Entity entity, TeleporterArea srcRect, TeleporterArea dstRect) {
+        var srcLevel = srcRect.level;
+        var dstLevel = dstRect.level;
+
+        var relativeEntitiyX = entity.getX() - srcRect.minX;
+        var relativeEntitiyY = entity.getY() - srcRect.minY;
+        var relativeEntitiyZ = entity.getZ() - srcRect.minZ;
+
+        var relativeEntityDestX = dstRect.minX + relativeEntitiyX;
+        var relativeEntityDestY = dstRect.minY + relativeEntitiyY;
+        var relativeEntityDestZ = dstRect.minZ + relativeEntitiyZ;
+
+        if (srcLevel == dstLevel) {
+            dstLevel.getChunkSource().getChunk(Mth.floor(relativeEntityDestX) >> 4, Mth.floor(relativeEntityDestZ) >> 4,
+                    ChunkStatus.FULL, true);
+            entity.teleportTo(relativeEntityDestX, relativeEntityDestY, relativeEntityDestZ);
+            return entity;
+        }
+
+        // Are we riding something? Teleport it instead.
+        if (entity.isPassenger()) {
+            return this.teleportEntity(entity.getVehicle(), srcRect, dstRect);
+        }
+
+        // Is something riding us? Handle it first.
+        final List<Entity> passengers = entity.getPassengers();
+        final List<Entity> passengersOnOtherSide = new ArrayList<>(passengers.size());
+        for (Entity passenger : passengers) {
+            passenger.stopRiding();
+            passengersOnOtherSide.add(this.teleportEntity(passenger, srcRect, dstRect));
+        }
+        // We keep track of all so we can remount them on the other side.
+
+        // load the chunk!
+        dstLevel.getChunkSource().getChunk(Mth.floor(relativeEntityDestX) >> 4, Mth.floor(relativeEntityDestZ) >> 4,
+                ChunkStatus.FULL, true);
+
+        PortalInfo portalInfo = new PortalInfo(new Vec3(relativeEntityDestX, relativeEntityDestY, relativeEntityDestZ),
+                Vec3.ZERO, entity.getYRot(),
+                entity.getXRot());
+
+        entity = entity.changeDimension(dstLevel, new ITeleporter() {
+            @Override
+            public Entity placeEntity(Entity entity, ServerLevel currentLevel, ServerLevel destLevel, float yaw,
+                    Function<Boolean, Entity> repositionEntity) {
+                return repositionEntity.apply(false);
+            }
+
+            @Override
+            public PortalInfo getPortalInfo(Entity entity, ServerLevel destLevel,
+                    Function<ServerLevel, PortalInfo> defaultPortalInfo) {
+                return portalInfo;
+            }
+        });
+
+        if (entity != null && !passengersOnOtherSide.isEmpty()) {
+            for (Entity passanger : passengersOnOtherSide) {
+                passanger.startRiding(entity, true);
+            }
+        }
+
+        return entity;
+    }
+
+    // Force-loads entity-chunks that are not currently loaded and returns the
+    // chunks
+    // that we loaded explicitly (to allow unloading them)
+    private LongSet loadEntityChunksSynchronously(ServerLevel level, AABB box) {
+        var minChunk = new ChunkPos(new BlockPos((int) box.minX, 0, (int) box.minZ));
+        var maxChunk = new ChunkPos(new BlockPos((int) Math.ceil(box.maxX), 0, (int) Math.ceil(box.maxZ)));
+
+        var chunksLoaded = new LongOpenHashSet();
+        var entityManager = level.entityManager;
+
+        ChunkPos.rangeClosed(minChunk, maxChunk).forEach(chunkPos -> {
+            var status = entityManager.chunkVisibility.get(chunkPos.toLong());
+            if (!status.isAccessible()) {
+                chunksLoaded.add(chunkPos.toLong());
+                entityManager.updateChunkStatus(chunkPos, Visibility.TRACKED);
+            }
+        });
+        if (!chunksLoaded.isEmpty()) {
+            entityManager.permanentStorage.flush(false);
+            entityManager.tick();
+        }
+        return chunksLoaded;
+    }
+
+    // Marks chunks previously loaded by loadEntityChunksSynchronously as unloadable
+    private static void unloadEntityChunks(ServerLevel srcLevel, LongSet loadedSrcChunks) {
+        loadedSrcChunks.forEach(chunkPos -> {
+            srcLevel.entityManager.updateChunkStatus(new ChunkPos(chunkPos), Visibility.HIDDEN);
+        });
     }
 
 }

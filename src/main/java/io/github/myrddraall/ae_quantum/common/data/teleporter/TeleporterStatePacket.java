@@ -26,10 +26,9 @@ public record TeleporterStatePacket(
         LinkStatus linkStatus,
         double internalCapacitorCharge,
         double internalCapacitorMax,
-        double internalCapacitorRate,
+        double capacitorChargeRate,
         double externalCapacitorCharge,
-        double externalCapacitorMax,
-        double externalCapacitorRate
+        double externalCapacitorMax
 
 ) implements PacketWritable {
 
@@ -56,7 +55,6 @@ public record TeleporterStatePacket(
                 buff.readDouble(),
                 buff.readDouble(),
                 buff.readDouble(),
-                buff.readDouble(),
                 buff.readDouble());
     }
 
@@ -65,7 +63,7 @@ public record TeleporterStatePacket(
                 0, 0, "", BlockPos.ZERO, Direction.UP,
                 TeleporterMode.RECIEVE_ENTITY, false, 1, 0, 200, false, false, false, false,
                 RedstoneMode.IGNORE, RedstoneMode.LOW_SIGNAL,
-                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0);
     }
 
     @Override
@@ -89,14 +87,21 @@ public record TeleporterStatePacket(
         buff.writeEnum(this.linkStatus);
         buff.writeDouble(this.internalCapacitorCharge);
         buff.writeDouble(this.internalCapacitorMax);
-        buff.writeDouble(this.internalCapacitorRate);
+        buff.writeDouble(this.capacitorChargeRate);
         buff.writeDouble(this.externalCapacitorCharge);
         buff.writeDouble(this.externalCapacitorMax);
-        buff.writeDouble(this.externalCapacitorRate);
     }
 
     public boolean isCharging() {
+        return this.isChargingInternal() || this.isChargingExternal();
+    }
+
+    public boolean isChargingInternal() {
         return this.internalCapacitorCharge < this.internalCapacitorMax;
+    }
+
+    public boolean isChargingExternal() {
+        return this.externalCapacitorCharge < this.externalCapacitorMax;
     }
 
     public boolean isOnCooldown() {

@@ -424,10 +424,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         return isOnline() && !isCapacitorFull();
     }
 
-    private boolean canScan() {
-        return isLinked() && !_state.isOnCooldown();
-    }
-
     private boolean isLinked() {
         return isOnline() && _state.getLinkStatus() == LinkStatus.LINKED;
     }
@@ -441,9 +437,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     // _state.getId() != 0 && _state.getCooldown() == 0;
     // }
 
-    private boolean canWork() {
-        return canCharge() || canScan();
-    }
+
 
     private void chargeCapacitor(IGridNode gridNode, int ticksElapsed) {
         var grid = gridNode.getGrid();
@@ -478,9 +472,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public boolean scan() {
-        if (!canScan()) {
-            return false;
-        }
         var entities = detectEntities();
         return entities != null && !entities.isEmpty();
     }
@@ -661,6 +652,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public boolean canSendEntity() {
+        if (getTeleporterMode() != TeleporterMode.ENTITY && getTeleporterMode() != TeleporterMode.SPATIAL) {
+            return false;
+        }
         switch (getTeleporterSendMode()) {
             case IGNORE:
                 return true;

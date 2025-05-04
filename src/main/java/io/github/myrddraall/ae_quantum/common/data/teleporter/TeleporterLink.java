@@ -3,7 +3,19 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import io.github.myrddraall.ae_quantum.AEQMod;
+import io.github.myrddraall.ae_quantum.common.config.Config;
+
 public class TeleporterLink {
+
+    public enum LinkMode {
+        NONE,
+        ENTITY_ONEWAY_TO_A,
+        ENTITY_ONEWAY_TO_B,
+        ENTITY_TWOWAY,
+        SPATIAL_TWOWAY
+    }
+
     private final long _frequency;
     private final TeleporterState _stateA;
     private final TeleporterState _stateB;
@@ -52,6 +64,64 @@ public class TeleporterLink {
         return LinkStatus.LINKED;
     }
 
-    
+    public LinkMode getLinkMode() {
+        if (!isLinked()) {
+            return LinkMode.NONE;
+        }
+        if (_stateA.canSendSpace() && _stateB.canSendSpace() && _stateA.canRecieveSpace()
+                && _stateB.canRecieveSpace()) {
+            return LinkMode.SPATIAL_TWOWAY;
+        }
+        if (_stateA.canSendEntity() && _stateB.canRecieveEntity() && _stateB.canSendEntity()
+                && _stateA.canRecieveEntity()) {
+            return LinkMode.ENTITY_TWOWAY;
+        }
+        if (_stateA.canSendEntity() && _stateB.canRecieveEntity()) {
+            return LinkMode.ENTITY_ONEWAY_TO_B;
+        }
+        if (_stateB.canSendEntity() && _stateA.canRecieveEntity()) {
+            return LinkMode.ENTITY_ONEWAY_TO_A;
+        }
+        return LinkMode.NONE;
+    }
+
+    public int[] calculateOperationCost() {
+        var aBlocks = (int) Math.pow(_stateA.getRange(), 3);
+        var bBlocks = (int) Math.pow(_stateB.getRange(), 3);
+        AEQMod.logger.info("Calculating operation cost for link mode: {}, aBlocks: {}, bBlocks: {}",
+                getLinkMode(), aBlocks, bBlocks);
+ 
+        switch (getLinkMode()) {
+            case ENTITY_ONEWAY_TO_A:
+                return new int[] {
+                        Config.teleportSendCost * bBlocks,
+                        Config.teleportRecieveCost * bBlocks
+                };
+            case ENTITY_ONEWAY_TO_B:
+                return new int[] {
+                        Config.teleportSendCost * aBlocks,
+                        Config.teleportRecieveCost * aBlocks
+                };
+            case ENTITY_TWOWAY:
+                return new int[] {
+                        Config.teleportSendCost * aBlocks,
+                        Config.teleportSendCost * bBlocks
+                };
+            case SPATIAL_TWOWAY:
+                return new int[] {
+                        Config.teleportSwapCost * aBlocks,
+                        Config.teleportSwapCost * bBlocks
+                };
+            default:
+                return new int[] { 0, 0 };
+        }
+    }
+
+    public boolean hasSufficientEnergyForOperation() {
+        var costs = calculateOperationCost();
+        return (_stateA != null && _stateA.getCapacitorCharge() >= costs[0]) &&
+                (_stateB != null && _stateB.getCapacitorCharge() >= costs[1]);
+
+    }
 
 }
