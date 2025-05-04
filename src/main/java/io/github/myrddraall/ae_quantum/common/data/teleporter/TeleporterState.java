@@ -52,6 +52,7 @@ public class TeleporterState {
     private boolean _isOnline;
     private int _range;
     private int _energyUpgrades;
+    private int _cooldownUpgrades;
     private int _cooldown;
     private int _cooldownMax;
     private boolean _canRecieveEntity;
@@ -82,6 +83,7 @@ public class TeleporterState {
         this._isOnline = false;
         this._range = 1;
         this._energyUpgrades = 0;
+        this._cooldownUpgrades = 0;
         this._cooldown = 0;
         this._cooldownMax = 200;
         this._canRecieveEntity = true;
@@ -215,6 +217,17 @@ public class TeleporterState {
         }
     }
 
+    public int getCooldownUpgrades() {
+        return _cooldownUpgrades;
+    }
+
+    public void setCooldownUpgrades(int cooldown) {
+        if (this._cooldownUpgrades != cooldown) {
+            this._cooldownUpgrades = cooldown;
+            markDirty();
+        }
+    }
+
     public boolean canRecieveEntity() {
         return _canRecieveEntity;
     }
@@ -294,9 +307,20 @@ public class TeleporterState {
         }
     }
 
+    public int getEnergyUpgrades() {
+        return _energyUpgrades;
+    }
+
+    public void setEnergyUpgrades(int energyUpgrades) {
+        if (this._energyUpgrades != energyUpgrades) {
+            this._energyUpgrades = energyUpgrades;
+            markDirty();
+        }
+    }
+
     public double getCapacitorChargeRate() {
         return Config.teleportChargeRate
-                + (Config.teleportChargeRate * Config.teleportChargeRatePerCard * _energyUpgrades);
+                + (Config.teleportChargeRate * Config.teleportCooldownReductionPerCard * getCooldownUpgrades());
     }
 
     public double getCapacitorCharge() {
@@ -403,10 +427,8 @@ public class TeleporterState {
         if (!this.isLinked()) {
             return List.of();
         }
-        AEQMod.logger.info("get tp entity");
         var entity = cap.getTeleporterEntity(this);
         this.setCooldown(_cooldownMax);
-        AEQMod.logger.info("Scanning for entities");
         return entity.scan();
     }
 

@@ -2,6 +2,7 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import appeng.api.config.RedstoneMode;
 import appeng.menu.guisync.PacketWritable;
+import io.github.myrddraall.ae_quantum.AEQMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;

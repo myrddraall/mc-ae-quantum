@@ -91,7 +91,6 @@ public class Teleporters {
         if (pos != null && dim != null) {
             var level = _overworld.getServer().getLevel(dim);
             if (level != null) {
-                AEQMod.logger.info("getBockEntity: {} {} {} {}", pos, dim, level, level.getBlockEntity(pos));
                 return level.getBlockEntity(pos);
             }
         }
@@ -215,6 +214,22 @@ public class Teleporters {
         }
     }
 
+    private int calcMaxCooldown(int base, int upgrades) {
+        return Math.max(base - (int) (base * Config.teleportCooldownReductionPerCard * upgrades), 1);
+    }
+
+    private void updateCooldown(TeleporterState state, int base, int upgrades) {
+        var cooldownMax = Math.max(state.getCooldownMax(), 1);
+        var cdMax = calcMaxCooldown(base, upgrades);
+        if (cdMax != cooldownMax) {
+            var newCooldown = (int)Math.min(((double)state.getCooldown() / (double)cooldownMax) * (double)cdMax, cdMax);
+            AEQMod.logger.info("Teleporters: cooldown max changed: {} -> {} : {} ", cooldownMax, cdMax, newCooldown);
+            state.setCooldownMax(cdMax);
+            state.setCooldown(newCooldown);
+        }
+    }
+
+    @SuppressWarnings("null")
     private void updateCooldowns(TeleporterLink link) {
         var linkMode = link.getLinkMode();
         var stateA = link.getStateA();
@@ -235,39 +250,38 @@ public class Teleporters {
         switch (linkMode) {
             case ENTITY_ONEWAY_TO_A:
                 if (stateA != null) {
-                    stateA.setCooldownMax(Config.teleportRecieveEntityCooldown);
-
+                    updateCooldown(stateA, Config.teleportSendEntityCooldown, stateA.getCooldownUpgrades());
                 }
                 if (stateB != null) {
-                    stateB.setCooldownMax(Config.teleportSendEntityCooldown);
+                    updateCooldown(stateB, Config.teleportRecieveEntityCooldown, stateB.getCooldownUpgrades());
                 }
                 break;
             case ENTITY_ONEWAY_TO_B:
                 if (stateA != null) {
-                    stateA.setCooldownMax(Config.teleportSendEntityCooldown);
-
+                    updateCooldown(stateA, Config.teleportSendEntityCooldown, stateA.getCooldownUpgrades());
                 }
                 if (stateB != null) {
-                    stateB.setCooldownMax(Config.teleportRecieveEntityCooldown);
-
+                    updateCooldown(stateB, Config.teleportRecieveEntityCooldown, stateB.getCooldownUpgrades());
                 }
                 break;
             case ENTITY_TWOWAY:
                 if (stateA != null) {
-                    stateA.setCooldownMax(
-                            Math.max(Config.teleportSendEntityCooldown, Config.teleportRecieveEntityCooldown));
+                    updateCooldown(stateA,
+                            Math.max(Config.teleportSendEntityCooldown, Config.teleportRecieveEntityCooldown),
+                            stateA.getCooldownUpgrades());
                 }
                 if (stateB != null) {
-                    stateB.setCooldownMax(
-                            Math.max(Config.teleportSendEntityCooldown, Config.teleportRecieveEntityCooldown));
+                    updateCooldown(stateB,
+                            Math.max(Config.teleportSendEntityCooldown, Config.teleportRecieveEntityCooldown),
+                            stateB.getCooldownUpgrades());
                 }
                 break;
             case SPATIAL_TWOWAY:
                 if (stateA != null) {
-                    stateA.setCooldownMax(Config.teleportSpatialCooldown);
+                    updateCooldown(stateA, Config.teleportSpatialCooldown, stateA.getCooldownUpgrades());
                 }
                 if (stateB != null) {
-                    stateB.setCooldownMax(Config.teleportSpatialCooldown);
+                    updateCooldown(stateB, Config.teleportSpatialCooldown, stateB.getCooldownUpgrades());
                 }
                 break;
             default:
@@ -276,6 +290,7 @@ public class Teleporters {
         }
 
         if (stateA != null) {
+            AEQMod.logger.info("Teleporters: stateA cooldown: {} / {}", stateA.getCooldown(), stateA.getCooldownMax());
             if (stateA.isOnCooldown()) {
                 stateA.setCooldown(stateA.getCooldown() - 1);
             }

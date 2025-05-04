@@ -1,31 +1,42 @@
 {
   "$schema": "schema.json",
-  "includes": ["common/common.json", "common/player_inventory.json"],
+  "includes": [
+    "common/common.json",
+    "common/player_inventory.json"
+  ],
   "background": {
     "texture": "guis/quantum_teleporter.png",
-    "srcRect": [0, 0, 176, 166]
+    "srcRect": [
+      0,
+      0,
+      176,
+      166
+    ]
   },
   "slots": {
-   
     "MACHINE_INPUT": {
       "left": 80,
       "top": 40
     },
-    "STORAGE_CELL":{
+    "STORAGE_CELL": {
       "left": 30,
       "top": 16
     },
-    "PROCESSING_INPUTS":{
+    "PROCESSING_INPUTS": {
       "left": 50,
       "top": 16
     },
-    "PROCESSING_OUTPUTS":{
+    "PROCESSING_OUTPUTS": {
       "left": 110,
       "top": 16
     },
-    "STORAGE":{
+    "STORAGE": {
       "left": 130,
       "top": 16
+    },
+    "TOOLBOX": {
+      "top": 118,
+      "left": 188
     }
   },
   "text": {
@@ -61,19 +72,39 @@
   "images": {
     "cooldownBar": {
       "texture": "guis/quantum_teleporter.png",
-      "srcRect": [196, 0, 6, 18]
+      "srcRect": [
+        196,
+        0,
+        6,
+        18
+      ]
     },
     "energyBar": {
       "texture": "guis/quantum_teleporter.png",
-      "srcRect": [180, 0, 6, 18]
+      "srcRect": [
+        180,
+        0,
+        6,
+        18
+      ]
     },
     "energyBarBg": {
       "texture": "guis/quantum_teleporter.png",
-      "srcRect": [188, 0, 6, 18]
+      "srcRect": [
+        188,
+        0,
+        6,
+        18
+      ]
     },
     "slotBg": {
       "texture": "guis/quantum_teleporter.png",
-      "srcRect": [180, 18, 18, 19]
+      "srcRect": [
+        180,
+        18,
+        18,
+        19
+      ]
     }
   },
   "widgets": {
@@ -113,7 +144,6 @@
       "left": 103,
       "top": 15
     },
-    
     "energySlotBg": {
       "left": 49,
       "top": 14
@@ -129,6 +159,10 @@
     "storageSlotBgOther": {
       "left": 129,
       "top": 14
+    },
+    "toolbox": {
+      "top": 110,
+      "left": 180
     }
   }
 }

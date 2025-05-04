@@ -270,6 +270,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     @Override
     public void upgradesChanged() {
         updateState();
+        updateTeleporterState();
     }
 
     private void updateState() {
@@ -342,13 +343,14 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         _state.setSendMode(getTeleporterSendMode());
         _state.setRecieveMode(getTeleporterRecieveMode());
         _state.setRange(getTeleporterScanRange());
-        _state.setCooldownMax(200);
         _state.setSide(getSide());
         _state.setDimensionId(getLevel().dimension().location().toString());
         _state.setPosition(getBlockEntity().getBlockPos());
         _state.setMode(getTeleporterMode());
         _state.setPosition(getBlockEntity().getBlockPos());
         _state.setOnline(isGridReady());
+        _state.setEnergyUpgrades(getInstalledUpgrades(AEItems.ENERGY_CARD));
+        _state.setCooldownUpgrades(getInstalledUpgrades(AEItems.SPEED_CARD));
         if (_state.isDirty()) {
             saveChanges();
         }
@@ -361,6 +363,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         } else {
             disconnectTeleporter();
         }
+
     }
 
     public void disconnectTeleporter() {
@@ -433,13 +436,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         return isGridReady() && _state.isOnline();
     }
 
-    // public boolean shouldScan() {
-    // return isGridReady() && _state.isOnline() && _state.getFrequency() != 0 &&
-    // _state.getId() != 0 && _state.getCooldown() == 0;
-    // }
-
-
-
     private void chargeCapacitor(IGridNode gridNode, int ticksElapsed) {
         var grid = gridNode.getGrid();
         var energyService = grid.getEnergyService();
@@ -470,6 +466,33 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
             }
         }
 
+    }
+
+    private void useCapacitor(double amount) {
+        var currentPower = _state.getExternalCapacitorCharge();
+        var removePower = Math.min(currentPower, amount);
+        if (removePower > 0) {
+            var item = _eneregyInv.getStackInSlot(0);
+            if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+                var energyCell = (IAEItemPowerStorage) item.getItem();
+                removePower = energyCell.extractAEPower(item, removePower, Actionable.MODULATE);
+                var remaining = energyCell.getAECurrentPower(item);
+                _state.setExternalCapacitorCharge(remaining);
+                amount -= removePower;
+            }
+        }
+        if (amount > 0) {
+            currentPower = _state.getInternalCapacitorCharge();
+            removePower = Math.min(currentPower, amount);
+            if (removePower > 0) {
+                _state.setInternalCapacitorCharge(currentPower - removePower);
+                amount -= removePower;
+                saveChanges();
+            }
+        }
+        if (!this.isCapacitorFull() && this.canCharge()) {
+            alertDevice();
+        }
     }
 
     public List<Entity> scan() {
@@ -590,6 +613,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
                 _state = new TeleporterState();
             }
             _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
+            updateExternalCapacitorCharge();
+            updateExternalCapacitorMax();
         });
     }
 
@@ -749,5 +774,6 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     @Override
     public void onTeleported(double energyCost, LinkMode mode) {
         logger.info("Teleported: {} - {} - {}", getTeleporterId(), energyCost, mode);
+        useCapacitor(energyCost);
     }
 }

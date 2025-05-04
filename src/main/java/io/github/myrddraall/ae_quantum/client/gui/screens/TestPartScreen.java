@@ -20,8 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
-    private static final Logger logger = LoggerFactory.getLogger(TestPartScreen.class);
-
     private final ProgressBar cooldownBarThis;
     private final ProgressBar cooldownBarOther;
     private final ProgressBar energyBarThis;
@@ -122,6 +120,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
 
         this.redstoneModeRecieve = new TeleporterRecieveModeButton();
         addToLeftToolbar(redstoneModeRecieve);
+        
     }
 
     @Override

@@ -3,7 +3,6 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.common.config.Config;
 
 public class TeleporterLink {
@@ -88,27 +87,33 @@ public class TeleporterLink {
     public int[] calculateOperationCost() {
         var aBlocks = (int) Math.pow(_stateA.getRange(), 3);
         var bBlocks = (int) Math.pow(_stateB.getRange(), 3);
- 
+
+        var aEnergyCards = _stateA.getEnergyUpgrades();
+        var bEnergyCards = _stateB.getEnergyUpgrades();
+
+        var aCostFactor = Math.max(1 - Config.teleporterCostPerCard * aEnergyCards, 0);
+        var bCostFactor = Math.max(1 - Config.teleporterCostPerCard * bEnergyCards, 0);
+
         switch (getLinkMode()) {
             case ENTITY_ONEWAY_TO_A:
                 return new int[] {
-                        Config.teleportSendCost * bBlocks,
-                        Config.teleportRecieveCost * bBlocks
+                        (int) (Config.teleportRecieveCost * bBlocks * aCostFactor),
+                        (int) (Config.teleportSendCost * bBlocks * bCostFactor)
                 };
             case ENTITY_ONEWAY_TO_B:
                 return new int[] {
-                        Config.teleportSendCost * aBlocks,
-                        Config.teleportRecieveCost * aBlocks
+                        (int) (Config.teleportSendCost * aBlocks * aCostFactor),
+                        (int) (Config.teleportRecieveCost * aBlocks * bCostFactor),
                 };
             case ENTITY_TWOWAY:
                 return new int[] {
-                        Config.teleportSendCost * aBlocks,
-                        Config.teleportSendCost * bBlocks
+                        (int) (Config.teleportSendCost * aBlocks * aCostFactor),
+                        (int) (Config.teleportSendCost * bBlocks * bCostFactor),
                 };
             case SPATIAL_TWOWAY:
                 return new int[] {
-                        Config.teleportSwapCost * aBlocks,
-                        Config.teleportSwapCost * bBlocks
+                        (int) (Config.teleportSwapCost * aBlocks * aCostFactor),
+                        (int) (Config.teleportSwapCost * bBlocks * bCostFactor),
                 };
             default:
                 return new int[] { 0, 0 };
