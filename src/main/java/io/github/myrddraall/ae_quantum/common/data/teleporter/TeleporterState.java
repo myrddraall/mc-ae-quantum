@@ -476,7 +476,8 @@ public class TeleporterState {
 
     public AABB getAreaOfEffect() {
         var halfRange = _range / 2f;
-        var centerPos = getPosition().relative(getSide(), Math.round(halfRange));
+
+        var centerPos = getPosition().relative(getSide(), (int)halfRange);
         var centerX = centerPos.getX() + 0.5f;
         var centerY = centerPos.getY() + 0.5f;
         var centerZ = centerPos.getZ() + 0.5f;

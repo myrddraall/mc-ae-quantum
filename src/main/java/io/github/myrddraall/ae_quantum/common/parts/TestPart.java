@@ -49,6 +49,7 @@ import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -646,19 +647,19 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     public int getTeleporterScanRange() {
         var stack = getStorageInv().getStackInSlot(0);
         if (AEItems.CELL_COMPONENT_4K.isSameAs(stack) || AEItems.SPATIAL_16_CELL_COMPONENT.isSameAs(stack)) {
-            return 2;
-        }
-
-        if (AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
             return 3;
         }
 
+        if (AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
+            return 5;
+        }
+
         if (AEItems.CELL_COMPONENT_64K.isSameAs(stack)) {
-            return 4;
+            return 7;
         }
 
         if (AEItems.CELL_COMPONENT_256K.isSameAs(stack)) {
-            return 5;
+            return 9;
         }
         return 1;
     }
@@ -780,12 +781,238 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public boolean requireDynamicRender() {
-        // logger.info("Require dynamic render: {} - {}", getTeleporterId(), getTeleporterLinkStatus());
-        return false;
+        // logger.info("Require dynamic render: {} - {}", getTeleporterId(),
+        // getTeleporterLinkStatus());
+        return true;
     }
 
     @Override
     public void renderDynamic(float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int combinedLightIn,
             int combinedOverlayIn) {
+        // logger.info("Render dynamic: {} - {}", getTeleporterId(),
+        // getTeleporterLinkStatus());
+
+        if (poseStack == null) {
+            return;
+        }
+
+        var state = new TeleporterState();
+        state.setRange(3);
+        state.setPosition(getPosition());
+
+        var area = state.getAreaOfEffect();
+
+        if (area != null) {
+            // Render the box with thick edges and transparent sides
+            poseStack.pushPose();
+            // poseStack.translate(area.minX, area.minY, area.minZ);
+            var posMat = poseStack.last().pose();
+
+            var buffer = buffers.getBuffer(RenderType.lines());
+
+            var x1 = (float) area.minX;
+            var y1 = (float) area.minY;
+            var z1 = (float) area.minZ;
+            var x2 = (float) area.maxX;
+            var y2 = (float) area.maxY;
+            var z2 = (float) area.maxZ;
+
+            // n
+            buffer
+                    .vertex(posMat, x1, y1, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(1, 0, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x2, y1, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(1, 0, 0)
+                    .endVertex();
+
+            buffer
+                    .vertex(posMat, x2, y2, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(-1, 0, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x1, y2, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(-1, 0, 0)
+                    .endVertex();
+
+            // s
+
+            buffer
+                    .vertex(posMat, x2, y1, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(-1, 0, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x1, y1, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(-1, 0, 0)
+                    .endVertex();
+
+            buffer
+                    .vertex(posMat, x1, y2, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(1, 0, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x2, y2, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(1, 0, 0)
+                    .endVertex();
+            // w
+
+            buffer
+                    .vertex(posMat, x1, y1, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, 1)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x1, y1, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, 1)
+                    .endVertex();
+
+            buffer
+                    .vertex(posMat, x1, y2, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, -1)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x1, y2, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, -1)
+                    .endVertex();
+            // e
+
+            buffer
+                    .vertex(posMat, x2, y1, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, -1)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x2, y1, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, -1)
+                    .endVertex();
+
+            buffer
+                    .vertex(posMat, x2, y2, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, 1)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x2, y2, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 0, 1)
+                    .endVertex();
+
+            // nw
+            buffer
+                    .vertex(posMat, x1, y1, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 1, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x1, y2, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 1, 0)
+                    .endVertex();
+
+            // ne
+            buffer
+                    .vertex(posMat, x2, y2, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, -1, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x2, y1, z1)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, -1, 0)
+                    .endVertex();
+            // se
+            buffer
+                    .vertex(posMat, x2, y1, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 1, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x2, y2, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, 1, 0)
+                    .endVertex();
+            // sw
+            buffer
+                    .vertex(posMat, x1, y2, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, -1, 0)
+                    .endVertex();
+            buffer
+                    .vertex(posMat, x1, y1, z2)
+                    .color(0, 255, 0, 255)
+                    .uv(0, 0)
+                    .uv2(0, 0)
+                    .normal(0, -1, 0)
+                    .endVertex();
+
+            // buffer
+            // .vertex(area.maxX, area.minY, area.minZ)
+            // .color(0, 255, 0, 255)
+            // .uv(0, 0)
+            // .uv2(0, 0)
+
+            // .endVertex();
+
+            poseStack.popPose();
+        }
     }
 }
