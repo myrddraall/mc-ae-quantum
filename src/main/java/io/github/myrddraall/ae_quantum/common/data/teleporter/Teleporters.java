@@ -208,6 +208,7 @@ public class Teleporters {
 
     @SuppressWarnings("null")
     private void tick() {
+        AEQMod.logger.debug("Teleporters: tick");
         for (var link : _teleporterFrequencies.values()) {
             updateCooldowns(link);
             scan(link);
@@ -304,6 +305,7 @@ public class Teleporters {
         var stateA = link.getStateA();
         var stateB = link.getStateB();
         var linkMode = link.getLinkMode();
+        
         if (linkMode != LinkMode.NONE && stateA != null && stateB != null) {
             if (!link.hasSufficientEnergyForOperation()) {
                 return;

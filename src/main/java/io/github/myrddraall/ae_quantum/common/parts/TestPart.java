@@ -38,6 +38,7 @@ import appeng.util.Platform;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
+import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.client.gui.menus.TestPartMenu;
 import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterEntity;
@@ -541,6 +542,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private List<Entity> detectEntities() {
+        AEQMod.logger.info("Detect entities: {} - {}", getTeleporterId(), _state.getAreaOfEffect());
         return getLevel().getEntities(null, _state.getAreaOfEffect());
     }
 
@@ -778,8 +780,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public boolean requireDynamicRender() {
-        logger.info("Require dynamic render: {} - {}", getTeleporterId(), getTeleporterLinkStatus());
-        return true;
+        // logger.info("Require dynamic render: {} - {}", getTeleporterId(), getTeleporterLinkStatus());
+        return false;
     }
 
     @Override
