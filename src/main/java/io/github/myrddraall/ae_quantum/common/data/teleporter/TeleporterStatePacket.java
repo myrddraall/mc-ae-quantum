@@ -2,6 +2,9 @@ package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import appeng.api.config.RedstoneMode;
 import appeng.menu.guisync.PacketWritable;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.LinkMode;
+import io.github.myrddraall.ae_quantum.common.network.ISyncPacket;
+import io.github.myrddraall.ae_quantum.common.network.ISyncable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -24,6 +27,7 @@ public record TeleporterStatePacket(
         RedstoneMode sendMode,
         RedstoneMode recieveMode,
         LinkStatus linkStatus,
+        LinkMode linkMode,
         double internalCapacitorCharge,
         double internalCapacitorMax,
         double capacitorChargeRate,
@@ -31,7 +35,7 @@ public record TeleporterStatePacket(
         double externalCapacitorMax,
         boolean showAreaOfEffect
 
-) implements PacketWritable {
+) implements ISyncPacket {
 
     public TeleporterStatePacket(FriendlyByteBuf buff) {
         this(
@@ -52,6 +56,7 @@ public record TeleporterStatePacket(
                 buff.readEnum(RedstoneMode.class),
                 buff.readEnum(RedstoneMode.class),
                 buff.readEnum(LinkStatus.class),
+                buff.readEnum(LinkMode.class),
                 buff.readDouble(),
                 buff.readDouble(),
                 buff.readDouble(),
@@ -65,7 +70,7 @@ public record TeleporterStatePacket(
                 0, 0, "", BlockPos.ZERO, Direction.UP,
                 TeleporterMode.RECIEVE_ENTITY, false, 1, 0, 200, false, false, false, false,
                 RedstoneMode.IGNORE, RedstoneMode.LOW_SIGNAL,
-                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0, false);
+                LinkStatus.EMPTY, LinkMode.NONE, 0.0, 0.0, 0.0, 0.0, 0.0, false);
     }
 
     @Override
@@ -87,12 +92,14 @@ public record TeleporterStatePacket(
         buff.writeEnum(this.sendMode);
         buff.writeEnum(this.recieveMode);
         buff.writeEnum(this.linkStatus);
+        buff.writeEnum(this.linkMode);
         buff.writeDouble(this.internalCapacitorCharge);
         buff.writeDouble(this.internalCapacitorMax);
         buff.writeDouble(this.capacitorChargeRate);
         buff.writeDouble(this.externalCapacitorCharge);
         buff.writeDouble(this.externalCapacitorMax);
         buff.writeBoolean(this.showAreaOfEffect);
+
     }
 
     public double getCapacitorCharge() {
@@ -117,6 +124,16 @@ public record TeleporterStatePacket(
 
     public boolean isOnCooldown() {
         return this.cooldown > 0;
+    }
+
+    @Override
+    public Long getId() {
+        return this.id;
+    }
+
+    @Override
+    public Class<? extends ISyncable<?>> getSyncableClass() {
+        return TeleporterState.class;
     }
 
 }

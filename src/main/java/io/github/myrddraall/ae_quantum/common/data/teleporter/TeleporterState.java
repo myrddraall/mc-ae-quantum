@@ -1,14 +1,21 @@
 package io.github.myrddraall.ae_quantum.common.data.teleporter;
 
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 
 import appeng.api.config.RedstoneMode;
+import appeng.api.implementations.items.IAEItemPowerStorage;
 import appeng.core.definitions.AEItems;
+import appeng.util.Platform;
 import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.common.config.Config;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.LinkMode;
+import io.github.myrddraall.ae_quantum.common.network.AEQNetwork;
+import io.github.myrddraall.ae_quantum.common.network.ISyncable;
+import io.github.myrddraall.ae_quantum.common.network.SyncDirection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -21,8 +28,60 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.PacketDistributor.PacketTarget;
+import net.minecraftforge.network.PacketDistributor.TargetPoint;
 
-public class TeleporterState {
+@Mod.EventBusSubscriber
+public class TeleporterState implements ISyncable<TeleporterStatePacket> {
+    private static int messageTypes = 0;
+    private static Map<Long, TeleporterState> _instances = new HashMap<>();
+
+    // private static void registerForSync(TeleporterState state) {
+    // if (_instances.containsKey(state.getId())) {
+    // AEQMod.logger.warn("TeleporterState with id " + state.getId() + " already
+    // registered for sync.");
+    // return;
+    // }
+    // _instances.put(state.getId(), state);
+    // AEQMod.logger.info("TeleporterState with id " + state.getId() + " registered
+    // for sync.");
+    // }
+
+    // @SubscribeEvent
+    // public static void onLevelUnload(LevelEvent.Unload event) {
+
+    // var lvl = event.getLevel();
+    // if (lvl instanceof ServerLevel serverLevel) {
+    // var dim = serverLevel.dimension().location().toString();
+    // if (dim.equals("minecraft:overworld")) {
+    // _instances.clear();
+    // AEQMod.logger.info("Cleared teleporter states");
+    // }
+    // }
+    // }
+
+    // private static void unregisterForSync(TeleporterState state) {
+    // _instances.remove(state.getId());
+    // }
+
+    // private static void handleSync(TeleporterStatePacket message,
+    // Supplier<NetworkEvent.Context> ctx) {
+    // ctx.get().enqueueWork(() -> {
+    // var state = _instances.get(message.id());
+    // if (state != null) {
+    // state.readFromPacket(message);
+    // AEQMod.logger.info("TeleporterState with id " + message.id() + " updated from
+    // sync.");
+    // } else {
+    // AEQMod.logger.warn("TeleporterState with id " + message.id() + " not found
+    // for sync.");
+    // }
+    // });
+    // ctx.get().setPacketHandled(true);
+    // }
+
     private static int _seed = 0;
 
     public static long generateNewId() {
@@ -42,30 +101,43 @@ public class TeleporterState {
     }
 
     private boolean _dirty = false;
+    private boolean _syncScheduled = false;
     private TeleporterStatePacket _packet = new TeleporterStatePacket();
     private long _id;
-    private long _frequency;
+
+    private ItemStack _singularity;
+    private ItemStack _modeUpgrade;
+    private ItemStack _energyUpgrade;
+
     private String _dimensionId;
     private BlockPos _position;
     private Direction _side;
-    private TeleporterMode _mode;
-    private boolean _isOnline;
-    private int _range;
-    private int _energyUpgrades;
-    private int _cooldownUpgrades;
+
     private int _cooldown;
     private int _cooldownMax;
-    private boolean _canRecieveEntity;
-    private boolean _canSendEntity;
-    private boolean _canRecieveSpace;
-    private boolean _canSendSpace;
-    private RedstoneMode _sendMode;
-    private RedstoneMode _recieveMode;
-    private LinkStatus _linkStatus;
+    private int _energyUpgrades;
+    private int _cooldownUpgrades;
+    private RedstoneMode _sendMode = RedstoneMode.IGNORE;
+    private RedstoneMode _recieveMode = RedstoneMode.LOW_SIGNAL;
     private double _internalCapacitorCharge;
-    private double _externalCapacitorCharge;
-    private double _externalCapacitorMax;
     private boolean _showAreaOfEffect;
+    private boolean _hasRedstoneSignal;
+    private boolean _isOnline;
+    private LinkStatus _linkStatus = LinkStatus.EMPTY;
+    private LinkMode _linkMode = LinkMode.NONE;
+
+    // private long _frequency;
+    // private TeleporterMode _mode;
+    // private boolean _isOnline;
+    // private int _range;
+    // private int _cooldown;
+    // private int _cooldownMax;
+    // private boolean _canRecieveEntity;
+    // private boolean _canSendEntity;
+    // private boolean _canRecieveSpace;
+    // private boolean _canSendSpace;
+    // private double _externalCapacitorCharge;
+    // private double _externalCapacitorMax;
 
     private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) -> {
     };
@@ -75,37 +147,49 @@ public class TeleporterState {
     }
 
     public TeleporterState() {
+        this._showAreaOfEffect = true;
         this._id = generateNewId();
-        this._frequency = 0;
         this._dimensionId = "";
         this._position = BlockPos.ZERO;
         this._side = Direction.UP;
-        this._mode = TeleporterMode.RECIEVE_ENTITY;
-        this._isOnline = false;
-        this._range = 1;
         this._energyUpgrades = 0;
         this._cooldownUpgrades = 0;
-        this._cooldown = 0;
-        this._cooldownMax = 200;
-        this._canRecieveEntity = true;
-        this._canSendEntity = false;
-        this._canRecieveSpace = false;
-        this._canSendSpace = false;
         this._sendMode = RedstoneMode.IGNORE;
         this._recieveMode = RedstoneMode.LOW_SIGNAL;
         this._linkStatus = LinkStatus.EMPTY;
-        this._internalCapacitorCharge = 0.0;
-        this._externalCapacitorCharge = 0.0;
-        this._externalCapacitorMax = 50000;
-        this._showAreaOfEffect = true;
+        this._singularity = ItemStack.EMPTY;
+        this._modeUpgrade = ItemStack.EMPTY;
+        this._energyUpgrade = ItemStack.EMPTY;
+        this._energyUpgrade = ItemStack.EMPTY;
+
+        // this._frequency = 0;
+        // this._mode = TeleporterMode.RECIEVE_ENTITY;
+        // this._isOnline = false;
+        // this._range = 1;
+        // this._cooldown = 0;
+        // this._cooldownMax = 200;
+        // this._canRecieveEntity = true;
+        // this._canSendEntity = false;
+        // this._canRecieveSpace = false;
+        // this._canSendSpace = false;
+        // this._internalCapacitorCharge = 0.0;
+        // this._externalCapacitorCharge = 0.0;
+        // this._externalCapacitorMax = 50000;
+        AEQNetwork.registerForSync(this);
     }
 
     public TeleporterState(CompoundTag data) {
         this.deserializeNBT(data);
+        AEQNetwork.registerForSync(this);
+    }
+
+    public void dispose() {
+        AEQNetwork.unregisterFromSync(this);
     }
 
     public void markDirty() {
         _dirty = true;
+        AEQNetwork.sync(this);
     }
 
     public boolean isDirty() {
@@ -120,14 +204,6 @@ public class TeleporterState {
         return _id;
     }
 
-    public void setId(long id) {
-        if (this._id != id) {
-            this._id = id;
-            markDirty();
-        }
-
-    }
-
     public boolean getShowAreaOfEffect() {
         return _showAreaOfEffect;
     }
@@ -140,14 +216,18 @@ public class TeleporterState {
     }
 
     public long getFrequency() {
-        return _frequency;
+        return frequencyFromSingularity(_singularity);
     }
 
-    public void setFrequency(long frequency) {
-        if (this._frequency != frequency) {
-            this._frequency = frequency;
+    public void setSingularity(ItemStack singularity) {
+        if (this._singularity != singularity) {
+            this._singularity = singularity;
             markDirty();
         }
+    }
+
+    public ItemStack getSingularity() {
+        return _singularity;
     }
 
     public String getDimensionId() {
@@ -183,14 +263,28 @@ public class TeleporterState {
         }
     }
 
-    public TeleporterMode getMode() {
-        return _mode;
+    public ItemStack getModeUpgrade() {
+        return _modeUpgrade;
     }
 
-    public void setMode(TeleporterMode mode) {
-        if (this._mode != mode) {
-            this._mode = mode;
+    public void setModeUpgrade(ItemStack modeUpgrade) {
+        if (this._modeUpgrade != modeUpgrade) {
+            this._modeUpgrade = modeUpgrade;
             markDirty();
+        }
+    }
+
+    public TeleporterMode getMode() {
+        var stack = getModeUpgrade();
+        if (AEItems.SPATIAL_2_CELL_COMPONENT.isSameAs(stack) || AEItems.SPATIAL_16_CELL_COMPONENT.isSameAs(stack)
+                || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
+            return TeleporterMode.SPATIAL;
+        } else if (AEItems.CELL_COMPONENT_1K.isSameAs(stack) || AEItems.CELL_COMPONENT_4K.isSameAs(stack)
+                || AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.CELL_COMPONENT_64K.isSameAs(stack)
+                || AEItems.CELL_COMPONENT_256K.isSameAs(stack)) {
+            return TeleporterMode.ENTITY;
+        } else {
+            return TeleporterMode.RECIEVE_ENTITY;
         }
     }
 
@@ -206,14 +300,30 @@ public class TeleporterState {
     }
 
     public int getRange() {
-        return _range;
-    }
+        var stack = getModeUpgrade();
+        AEQMod.logger.info("stack: {}", stack);
 
-    public void setRange(int range) {
-        if (this._range != range) {
-            this._range = range;
-            markDirty();
+        if (AEItems.CELL_COMPONENT_4K.isSameAs(stack) || AEItems.SPATIAL_16_CELL_COMPONENT.isSameAs(stack)) {
+            AEQMod.logger.info("Teleporter scan range: 3");
+            return 3;
         }
+
+        if (AEItems.CELL_COMPONENT_16K.isSameAs(stack) || AEItems.SPATIAL_128_CELL_COMPONENT.isSameAs(stack)) {
+            AEQMod.logger.info("Teleporter scan range: 5");
+            return 5;
+        }
+
+        if (AEItems.CELL_COMPONENT_64K.isSameAs(stack)) {
+            AEQMod.logger.info("Teleporter scan range: 7");
+            return 7;
+        }
+
+        if (AEItems.CELL_COMPONENT_256K.isSameAs(stack)) {
+            AEQMod.logger.info("Teleporter scan range: 9");
+            return 9;
+        }
+        AEQMod.logger.info("Teleporter scan range: 1");
+        return 1;
     }
 
     public int getCooldown() {
@@ -239,46 +349,65 @@ public class TeleporterState {
     }
 
     public boolean canRecieveEntity() {
-        return _canRecieveEntity;
-    }
-
-    public void setCanRecieveEntity(boolean canRecieveEntity) {
-        if (this._canRecieveEntity != canRecieveEntity) {
-            this._canRecieveEntity = canRecieveEntity;
-            markDirty();
+        switch (getRecieveMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_hasRedstoneSignal;
+            case HIGH_SIGNAL:
+                return _hasRedstoneSignal;
+            default:
+                return false;
         }
     }
 
     public boolean canSendEntity() {
-        return _canSendEntity;
-    }
-
-    public void setCanSendEntity(boolean canSendEntity) {
-        if (this._canSendEntity != canSendEntity) {
-            this._canSendEntity = canSendEntity;
-            markDirty();
+        if (getMode() != TeleporterMode.ENTITY && getMode() != TeleporterMode.SPATIAL) {
+            return false;
+        }
+        switch (getSendMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_hasRedstoneSignal;
+            case HIGH_SIGNAL:
+            case SIGNAL_PULSE:
+                return _hasRedstoneSignal;
+            default:
+                return false;
         }
     }
 
     public boolean canRecieveSpace() {
-        return _canRecieveSpace;
-    }
-
-    public void setCanRecieveSpace(boolean canRecieveSpace) {
-        if (this._canRecieveSpace != canRecieveSpace) {
-            this._canRecieveSpace = canRecieveSpace;
-            markDirty();
+        if (getMode() != TeleporterMode.SPATIAL) {
+            return false;
+        }
+        switch (getRecieveMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_hasRedstoneSignal;
+            case HIGH_SIGNAL:
+                return _hasRedstoneSignal;
+            default:
+                return false;
         }
     }
 
     public boolean canSendSpace() {
-        return _canSendSpace;
-    }
-
-    public void setCanSendSpace(boolean canSendSpace) {
-        if (this._canSendSpace != canSendSpace) {
-            this._canSendSpace = canSendSpace;
-            markDirty();
+        if (getMode() != TeleporterMode.SPATIAL) {
+            return false;
+        }
+        switch (getSendMode()) {
+            case IGNORE:
+                return true;
+            case LOW_SIGNAL:
+                return !_hasRedstoneSignal;
+            case HIGH_SIGNAL:
+            case SIGNAL_PULSE:
+                return _hasRedstoneSignal;
+            default:
+                return false;
         }
     }
 
@@ -317,6 +446,17 @@ public class TeleporterState {
         }
     }
 
+    public LinkMode getLinkMode() {
+        return _linkMode;
+    }
+
+    public void setLinkMode(LinkMode linkMode) {
+        if (this._linkMode != linkMode) {
+            this._linkMode = linkMode;
+            markDirty();
+        }
+    }
+
     public int getEnergyUpgrades() {
         return _energyUpgrades;
     }
@@ -334,11 +474,11 @@ public class TeleporterState {
     }
 
     public double getCapacitorCharge() {
-        return _internalCapacitorCharge + _externalCapacitorCharge;
+        return getInternalCapacitorCharge() + getExternalCapacitorCharge();
     }
 
     public double getCapacitorMax() {
-        return getInternalCapacitorMax() + _externalCapacitorMax;
+        return getInternalCapacitorMax() + getExternalCapacitorMax();
     }
 
     public double getInternalCapacitorCharge() {
@@ -356,26 +496,33 @@ public class TeleporterState {
         return Config.teleportInternalCapacitor;
     }
 
-    public double getExternalCapacitorCharge() {
-        return _externalCapacitorCharge;
+    public ItemStack getExternalCapacitorUpgrade() {
+        return _energyUpgrade;
     }
 
-    public void setExternalCapacitorCharge(double externalCapacitorCharge) {
-        if (this._externalCapacitorCharge != externalCapacitorCharge) {
-            this._externalCapacitorCharge = externalCapacitorCharge;
+    public void setExternalCapacitorUpgrade(ItemStack externalCapacitorUpgrade) {
+        if (this._energyUpgrade != externalCapacitorUpgrade) {
+            this._energyUpgrade = externalCapacitorUpgrade;
             markDirty();
         }
+    }
+
+    public double getExternalCapacitorCharge() {
+        var item = getExternalCapacitorUpgrade();
+        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+            var energyCell = (IAEItemPowerStorage) item.getItem();
+            return energyCell.getAECurrentPower(item);
+        }
+        return 0;
     }
 
     public double getExternalCapacitorMax() {
-        return _externalCapacitorMax;
-    }
-
-    public void setExternalCapacitorMax(double externalCapacitorMax) {
-        if (this._externalCapacitorMax != externalCapacitorMax) {
-            this._externalCapacitorMax = externalCapacitorMax;
-            markDirty();
+        var item = getExternalCapacitorUpgrade();
+        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+            var energyCell = (IAEItemPowerStorage) item.getItem();
+            return energyCell.getAEMaxPower(item);
         }
+        return 0;
     }
 
     public int getCooldownMax() {
@@ -392,34 +539,50 @@ public class TeleporterState {
     public TeleporterStatePacket getPacket() {
         if (_packet == null || _dirty) {
             _packet = new TeleporterStatePacket(
-                    _id,
-                    _frequency,
-                    _dimensionId,
-                    _position,
-                    _side,
-                    _mode,
-                    _isOnline,
-                    _range,
-                    _cooldown,
-                    _cooldownMax,
-                    _canRecieveEntity,
-                    _canSendEntity,
-                    _canRecieveSpace,
-                    _canSendSpace,
-                    _sendMode,
-                    _recieveMode,
-                    _linkStatus,
-                    _internalCapacitorCharge,
+                    getId(),
+                    getFrequency(),
+                    getDimensionId(),
+                    getPosition(),
+                    getSide(),
+                    getMode(),
+                    isOnline(),
+                    getRange(),
+                    getCooldown(),
+                    getCooldownMax(),
+                    canRecieveEntity(),
+                    canSendEntity(),
+                    canRecieveSpace(),
+                    canSendSpace(),
+                    getSendMode(),
+                    getRecieveMode(),
+                    getLinkStatus(),
+                    getLinkMode(),
+                    getInternalCapacitorCharge(),
                     getInternalCapacitorMax(),
                     getCapacitorChargeRate(),
-                    _externalCapacitorCharge,
-                    _externalCapacitorMax,
-                    _showAreaOfEffect);
-
-            // AEQMod.logger.info("update packet: " + _packet);
+                    getExternalCapacitorCharge(),
+                    getExternalCapacitorMax(),
+                    getShowAreaOfEffect());
             markPristine();
         }
         return _packet;
+    }
+
+    public void readFromPacket(TeleporterStatePacket packet) {
+        _id = packet.id();
+        _dimensionId = packet.dimensionId();
+        _position = packet.position();
+        _side = packet.side();
+        _isOnline = packet.isOnline();
+        _cooldown = packet.cooldown();
+        _cooldownMax = packet.cooldownMax();
+        _sendMode = packet.sendMode();
+        _recieveMode = packet.recieveMode();
+        _linkStatus = packet.linkStatus();
+        _internalCapacitorCharge = packet.internalCapacitorCharge();
+        _showAreaOfEffect = packet.showAreaOfEffect();
+        _linkMode = packet.linkMode();
+        markPristine();
     }
 
     public ResourceKey<Level> getDimensionKey() {
@@ -436,11 +599,11 @@ public class TeleporterState {
     }
 
     public boolean canScan() {
-        return this.isOnline() && isLinked() && (_canSendEntity || _canSendSpace);
+        return this.isOnline() && isLinked() && (canSendEntity() || canSendSpace());
     }
 
     public boolean canRecieve() {
-        return this.isOnline() && isLinked() && (_canRecieveEntity || _canRecieveSpace);
+        return this.isOnline() && isLinked() && (canRecieveEntity() || canRecieveSpace());
     }
 
     public boolean isReadyToScan() {
@@ -475,7 +638,7 @@ public class TeleporterState {
     }
 
     public AABB getAreaOfEffect() {
-        var halfRange = _range / 2f;
+        var halfRange = getRange() / 2f;
         var centerPos = getPosition().relative(getSide(), Math.round(halfRange));
         var centerX = centerPos.getX() + 0.5f;
         var centerY = centerPos.getY() + 0.5f;
@@ -495,53 +658,69 @@ public class TeleporterState {
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         tag.putLong("id", _id);
-        tag.putLong("frequency", _frequency);
+
+        tag.put("singularity", _singularity.serializeNBT());
+        tag.put("_modeUpgrade", _modeUpgrade.serializeNBT());
+        tag.put("energyUpgrade", _energyUpgrade.serializeNBT());
+
         tag.putString("dimensionId", _dimensionId);
         tag.putIntArray("position", new int[] { _position.getX(), _position.getY(), _position.getZ() });
         tag.putString("side", _side.getName());
-        tag.putString("mode", _mode.name());
-        tag.putBoolean("isOnline", _isOnline);
-        tag.putInt("range", _range);
         tag.putInt("cooldown", _cooldown);
         tag.putInt("cooldownMax", _cooldownMax);
-        tag.putBoolean("canRecieveEntity", _canRecieveEntity);
-        tag.putBoolean("canSendEntity", _canSendEntity);
-        tag.putBoolean("canRecieveSpace", _canRecieveSpace);
-        tag.putBoolean("canSendSpace", _canSendSpace);
+
+        tag.putInt("energyUpgrades", _energyUpgrades);
+        tag.putInt("cooldownUpgrades", _cooldownUpgrades);
         tag.putString("sendMode", _sendMode.name());
         tag.putString("recieveMode", _recieveMode.name());
-        tag.putString("linkStatus", _linkStatus.name());
         tag.putDouble("internalCapacitorCharge", _internalCapacitorCharge);
-        tag.putDouble("externalCapacitorCharge", _externalCapacitorCharge);
-        tag.putDouble("externalCapacitorMax", _externalCapacitorMax);
         tag.putBoolean("showAreaOfEffect", _showAreaOfEffect);
+        tag.putBoolean("hasRedstoneSignal", _hasRedstoneSignal);
+        tag.putBoolean("isOnline", _isOnline);
+        tag.putString("linkStatus", _linkStatus.name());
+        tag.putString("linkMode", _linkMode.name());
 
         return tag;
     }
 
     public void deserializeNBT(CompoundTag tag) {
         _id = tag.getLong("id");
-        _frequency = tag.getLong("frequency");
+        _singularity = ItemStack.of(tag.getCompound("singularity"));
+        _modeUpgrade = ItemStack.of(tag.getCompound("_modeUpgrade"));
+        _energyUpgrade = ItemStack.of(tag.getCompound("energyUpgrade"));
+
         _dimensionId = tag.getString("dimensionId");
         int[] pos = tag.getIntArray("position");
         _position = new BlockPos(pos[0], pos[1], pos[2]);
         _side = Direction.byName(tag.getString("side"));
-        _mode = TeleporterMode.valueOf(tag.getString("mode"));
-        _isOnline = tag.getBoolean("isOnline");
-        _range = tag.getInt("range");
         _cooldown = tag.getInt("cooldown");
-        _cooldown = tag.getInt("cooldownMax");
-        _canRecieveEntity = tag.getBoolean("canRecieveEntity");
-        _canSendEntity = tag.getBoolean("canSendEntity");
-        _canRecieveSpace = tag.getBoolean("canRecieveSpace");
-        _canSendSpace = tag.getBoolean("canSendSpace");
+        _cooldownMax = tag.getInt("cooldownMax");
+        _energyUpgrades = tag.getInt("energyUpgrades");
+        _cooldownUpgrades = tag.getInt("cooldownUpgrades");
         _sendMode = RedstoneMode.valueOf(tag.getString("sendMode"));
         _recieveMode = RedstoneMode.valueOf(tag.getString("recieveMode"));
-        _linkStatus = LinkStatus.valueOf(tag.getString("linkStatus"));
         _internalCapacitorCharge = tag.getDouble("internalCapacitorCharge");
-        _externalCapacitorCharge = tag.getDouble("externalCapacitorCharge");
-        _externalCapacitorMax = tag.getDouble("externalCapacitorMax");
         _showAreaOfEffect = tag.getBoolean("showAreaOfEffect");
+        _hasRedstoneSignal = tag.getBoolean("hasRedstoneSignal");
+        _isOnline = tag.getBoolean("isOnline");
+        _linkStatus = LinkStatus.valueOf(tag.getString("linkStatus"));
+        _linkMode = LinkMode.valueOf(tag.getString("linkMode"));
+
         markDirty();
+    }
+
+    @Override
+    public SyncDirection getSyncDirection() {
+        return SyncDirection.TO_CLIENT;
+    }
+
+    @Override
+    public PacketTarget getPacketTarget() {
+        return PacketDistributor.NEAR.with(
+                () -> new TargetPoint(
+                        getPosition().getX(),
+                        getPosition().getY(),
+                        getPosition().getZ(),
+                        16, getDimensionKey()));
     }
 }
