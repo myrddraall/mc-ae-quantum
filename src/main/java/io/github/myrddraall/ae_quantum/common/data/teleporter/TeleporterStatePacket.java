@@ -17,6 +17,7 @@ public record TeleporterStatePacket(
         int range,
         int cooldown,
         int cooldownMax,
+        int scanCooldownMax,
         boolean canRecieveEntity,
         boolean canSendEntity,
         boolean canRecieveSpace,
@@ -29,7 +30,9 @@ public record TeleporterStatePacket(
         double capacitorChargeRate,
         double externalCapacitorCharge,
         double externalCapacitorMax,
-        boolean showAreaOfEffect
+        boolean showAreaOfEffect,
+        boolean pendingRedstonePulse,
+        boolean redstoneState
 
 ) implements PacketWritable {
 
@@ -45,6 +48,7 @@ public record TeleporterStatePacket(
                 buff.readInt(),
                 buff.readInt(),
                 buff.readInt(),
+                buff.readInt(),
                 buff.readBoolean(),
                 buff.readBoolean(),
                 buff.readBoolean(),
@@ -57,15 +61,17 @@ public record TeleporterStatePacket(
                 buff.readDouble(),
                 buff.readDouble(),
                 buff.readDouble(),
+                buff.readBoolean(),
+                buff.readBoolean(),
                 buff.readBoolean());
     }
 
     public TeleporterStatePacket() {
         this(
                 0, 0, "", BlockPos.ZERO, Direction.UP,
-                TeleporterMode.RECIEVE_ENTITY, false, 1, 0, 200, false, false, false, false,
+                TeleporterMode.RECIEVE_ENTITY, false, 1, 0, 20, 10, false, false, false, false,
                 RedstoneMode.IGNORE, RedstoneMode.LOW_SIGNAL,
-                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0, false);
+                LinkStatus.EMPTY, 0.0, 0.0, 0.0, 0.0, 0.0, false, false, false);
     }
 
     @Override
@@ -80,6 +86,7 @@ public record TeleporterStatePacket(
         buff.writeInt(this.range);
         buff.writeInt(this.cooldown);
         buff.writeInt(this.cooldownMax);
+        buff.writeInt(this.scanCooldownMax);
         buff.writeBoolean(this.canRecieveEntity);
         buff.writeBoolean(this.canSendEntity);
         buff.writeBoolean(this.canRecieveSpace);
@@ -93,6 +100,8 @@ public record TeleporterStatePacket(
         buff.writeDouble(this.externalCapacitorCharge);
         buff.writeDouble(this.externalCapacitorMax);
         buff.writeBoolean(this.showAreaOfEffect);
+        buff.writeBoolean(this.pendingRedstonePulse);
+        buff.writeBoolean(this.redstoneState);
     }
 
     public double getCapacitorCharge() {

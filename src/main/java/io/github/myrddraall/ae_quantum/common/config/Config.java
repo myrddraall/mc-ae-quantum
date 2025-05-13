@@ -11,27 +11,31 @@ public class Config {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
     private static final ForgeConfigSpec.IntValue TELEPORT_SEND_COST_ENITITY_MODE = BUILDER
-            .comment("The cost per range to teleport entities")
-            .defineInRange("teleportSendCost", 20000, 0, Integer.MAX_VALUE);
+            .comment("The cost per block to teleport entities")
+            .defineInRange("teleportSendCost", 2000, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_RECIEVE_COST_ENITITY_MODE = BUILDER
-            .comment("The cost per range to recieve teleported entities. Only in recieve mode")
-            .defineInRange("teleportRecieveCost", 5000, 0, Integer.MAX_VALUE);
+            .comment("The cost per block to recieve teleported entities. Only in recieve mode")
+            .defineInRange("teleportRecieveCost", 500, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_SWAP_COST_SPACTIAL_MODE = BUILDER
-            .comment("The cost per range to teleport space itself")
-            .defineInRange("teleportSpaitailSwapCost", 50000, 0, Integer.MAX_VALUE);
+            .comment("The cost per block to teleport space itself")
+            .defineInRange("teleportSpaitailSwapCost", 5000, 0, Integer.MAX_VALUE);
+
+    private static final ForgeConfigSpec.IntValue TELEPORT_SCAN_COOLDOWN = BUILDER
+            .comment("The cooldown per block for scaning for entities to send")
+            .defineInRange("teleportScanCooldown", 20, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_SEND_ENITITY_COOLDOWN = BUILDER
-            .comment("The cooldown for sending in entity mode")
-            .defineInRange("teleportSendEntityCooldown", 200, 0, Integer.MAX_VALUE);
+            .comment("The cooldown per block for sending in entity mode")
+            .defineInRange("teleportSendEntityCooldown", 40, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_RECIEVE_ENITITY_COOLDOWN = BUILDER
-            .comment("The cooldown for recieving in entity mode")
-            .defineInRange("teleportRecieveEntityCooldown", 100, 0, Integer.MAX_VALUE);
+            .comment("The cooldown per block for recieving in entity mode")
+            .defineInRange("teleportRecieveEntityCooldown", 10, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.IntValue TELEPORT_SPATIAL_COOLDOWN = BUILDER
-            .comment("The cooldown for sapping in spatial mode")
+            .comment("The cooldown per block for swapping in spatial mode")
             .defineInRange("teleportSpatialCooldown", 200, 0, Integer.MAX_VALUE);
 
     private static final ForgeConfigSpec.DoubleValue TELEPORT_COOLDOWN_REDUCTION_PER_CARD = BUILDER
@@ -55,6 +59,7 @@ public class Config {
     public static int teleportSendCost;
     public static int teleportRecieveCost;
     public static int teleportSwapCost;
+    public static int teleportScanCooldown;
     public static int teleportSendEntityCooldown;
     public static int teleportRecieveEntityCooldown;
     public static int teleportSpatialCooldown;
@@ -68,6 +73,7 @@ public class Config {
         teleportSendCost = TELEPORT_SEND_COST_ENITITY_MODE.get();
         teleportRecieveCost = TELEPORT_RECIEVE_COST_ENITITY_MODE.get();
         teleportSwapCost = TELEPORT_SWAP_COST_SPACTIAL_MODE.get();
+        teleportScanCooldown = TELEPORT_SCAN_COOLDOWN.get();
         teleportSendEntityCooldown = TELEPORT_SEND_ENITITY_COOLDOWN.get();
         teleportRecieveEntityCooldown = TELEPORT_RECIEVE_ENITITY_COOLDOWN.get();
         teleportSpatialCooldown = TELEPORT_SPATIAL_COOLDOWN.get();

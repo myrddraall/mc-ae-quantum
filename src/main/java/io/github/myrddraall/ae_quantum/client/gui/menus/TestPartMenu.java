@@ -79,6 +79,9 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
             var thisState = this._thisSideEntity.getTeleporterState();
             this._thisSideEntity.getTeleporterCapability().ifPresent(cap -> {
                 var link = cap.getLink(thisState.getFrequency());
+                if (link == null) {
+                    return;
+                }
                 var otherSideState = link.getOtherState(thisState);
                 if (otherSideState != null) {
                     var otherSide = cap.getTeleporterEntity(otherSideState);
@@ -107,12 +110,19 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
         if (isServerSide()) {
             this._thisSideEntity.getTeleporterCapability().ifPresent(cap -> {
                 var thisState = this._thisSideEntity.getTeleporterState();
-                var link = cap.getLink(thisState.getFrequency());
-                var otherState = link.getOtherState(thisState);
-
                 this.thisSide = thisState.getPacket();
-                if (otherState != null) {
-                    this.otherSide = otherState.getPacket();
+
+                var link = cap.getLink(thisState.getFrequency());
+                if (link != null) {
+                    var otherState = link.getOtherState(thisState);
+
+                    if (otherState != null) {
+                        this.otherSide = otherState.getPacket();
+                    }else{
+                        this.otherSide =  new TeleporterStatePacket();
+                    }
+                }else{
+                    this.otherSide =  new TeleporterStatePacket();
                 }
             });
         }

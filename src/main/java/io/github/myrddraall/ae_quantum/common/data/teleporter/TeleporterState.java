@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 
 public class TeleporterState {
     private static int _seed = 0;
@@ -55,6 +54,7 @@ public class TeleporterState {
     private int _cooldownUpgrades;
     private int _cooldown;
     private int _cooldownMax;
+    private int _scanCooldownMax;
     private boolean _canRecieveEntity;
     private boolean _canSendEntity;
     private boolean _canRecieveSpace;
@@ -66,6 +66,8 @@ public class TeleporterState {
     private double _externalCapacitorCharge;
     private double _externalCapacitorMax;
     private boolean _showAreaOfEffect;
+    private boolean _pendingRedstonePulse;
+    private boolean _redstoneState;
 
     private BiConsumer<LinkStatus, LinkStatus> _onLinkStatusUpdate = (status, oldStatus) -> {
     };
@@ -86,7 +88,8 @@ public class TeleporterState {
         this._energyUpgrades = 0;
         this._cooldownUpgrades = 0;
         this._cooldown = 0;
-        this._cooldownMax = 200;
+        this._cooldownMax = 20;
+        this._scanCooldownMax = 10;
         this._canRecieveEntity = true;
         this._canSendEntity = false;
         this._canRecieveSpace = false;
@@ -98,6 +101,8 @@ public class TeleporterState {
         this._externalCapacitorCharge = 0.0;
         this._externalCapacitorMax = 50000;
         this._showAreaOfEffect = true;
+        this._pendingRedstonePulse = false;
+        this._redstoneState = false;
     }
 
     public TeleporterState(CompoundTag data) {
@@ -389,6 +394,39 @@ public class TeleporterState {
         }
     }
 
+    public int getScanCooldownMax() {
+        return _scanCooldownMax;
+    }
+
+    public void setScanCooldownMax(int scanCooldownMax) {
+        if (this._scanCooldownMax != scanCooldownMax) {
+            this._scanCooldownMax = scanCooldownMax;
+            markDirty();
+        }
+    }
+
+    public boolean hasPendingRedstonePulse() {
+        return _pendingRedstonePulse;
+    }
+
+    public void setPendingRedstonePulse(boolean pendingRedstonePulse) {
+        if (this._pendingRedstonePulse != pendingRedstonePulse) {
+            this._pendingRedstonePulse = pendingRedstonePulse;
+            markDirty();
+        }
+    }
+
+    public boolean getRedstoneState() {
+        return _redstoneState;
+    }
+
+    public void setRedstoneState(boolean redstoneState) {
+        if (this._redstoneState != redstoneState) {
+            this._redstoneState = redstoneState;
+            markDirty();
+        }
+    }
+
     public TeleporterStatePacket getPacket() {
         if (_packet == null || _dirty) {
             _packet = new TeleporterStatePacket(
@@ -402,6 +440,7 @@ public class TeleporterState {
                     _range,
                     _cooldown,
                     _cooldownMax,
+                    _scanCooldownMax,
                     _canRecieveEntity,
                     _canSendEntity,
                     _canRecieveSpace,
@@ -414,7 +453,9 @@ public class TeleporterState {
                     getCapacitorChargeRate(),
                     _externalCapacitorCharge,
                     _externalCapacitorMax,
-                    _showAreaOfEffect);
+                    _showAreaOfEffect,
+                    _pendingRedstonePulse,
+                    _redstoneState);
 
             // AEQMod.logger.info("update packet: " + _packet);
             markPristine();
@@ -430,8 +471,31 @@ public class TeleporterState {
         return _linkStatus == LinkStatus.LINKED;
     }
 
-    public boolean isOnCooldown() {
+    public boolean isScanActive() {
+       if(this._sendMode == RedstoneMode.HIGH_SIGNAL && this._redstoneState){
+            return true;
+        }else if(this._sendMode == RedstoneMode.LOW_SIGNAL && !this._redstoneState){
+            return true;
+        }else if(this._sendMode == RedstoneMode.IGNORE){
+            return true;
+        } else if(this._sendMode == RedstoneMode.SIGNAL_PULSE && this._pendingRedstonePulse){
+            return true;
+        }
+        return false;
+    }
 
+    public boolean isRecieveActive() {
+        if(this._recieveMode == RedstoneMode.HIGH_SIGNAL && this._redstoneState){
+            return true;
+        }else if(this._recieveMode == RedstoneMode.LOW_SIGNAL && (!this._redstoneState || this._pendingRedstonePulse)){
+            return true;
+        }else if(this._recieveMode == RedstoneMode.IGNORE){
+            return true;
+        }
+        return false;
+    }
+
+    public boolean isOnCooldown() {
         return _cooldown > 0;
     }
 
@@ -444,11 +508,11 @@ public class TeleporterState {
     }
 
     public boolean isReadyToScan() {
-        return this.canScan() && !this.isOnCooldown();
+        return canScan() && !isOnCooldown() && isScanActive();
     }
 
     public boolean isReadyToRecieve() {
-        return this.canRecieve() && !this.isOnCooldown();
+        return this.canRecieve() && !this.isOnCooldown() && isRecieveActive();
     }
 
     public List<Entity> scan(Teleporters cap) {
@@ -456,7 +520,7 @@ public class TeleporterState {
             return List.of();
         }
         var entity = cap.getTeleporterEntity(this);
-        this.setCooldown(_cooldownMax);
+        this.setCooldown(this.getScanCooldownMax());
         return entity.scan();
     }
 
@@ -470,28 +534,28 @@ public class TeleporterState {
         return cap.getLevel(this);
     }
 
-    public TeleporterArea getAreaOfEffect(Teleporters cap) {
-        return new TeleporterArea(getLevel(cap), getAreaOfEffect());
-    }
+    // public TeleporterArea getAreaOfEffect(Teleporters cap) {
+    // return new TeleporterArea(getLevel(cap), getAreaOfEffect());
+    // }
 
-    public AABB getAreaOfEffect() {
-        var halfRange = _range / 2f;
+    // public AABB getAreaOfEffect() {
+    // var halfRange = _range / 2f;
 
-        var centerPos = getPosition().relative(getSide(), (int)halfRange);
-        var centerX = centerPos.getX() + 0.5f;
-        var centerY = centerPos.getY() + 0.5f;
-        var centerZ = centerPos.getZ() + 0.5f;
+    // var centerPos = getPosition().relative(getSide(), Math.round(halfRange));
+    // var centerX = centerPos.getX() + 0.5f;
+    // var centerY = centerPos.getY() + 0.5f;
+    // var centerZ = centerPos.getZ() + 0.5f;
 
-        var minX = centerX - halfRange;
-        var minY = centerY - halfRange;
-        var minZ = centerZ - halfRange;
+    // var minX = centerX - halfRange;
+    // var minY = centerY - halfRange;
+    // var minZ = centerZ - halfRange;
 
-        var maxX = centerX + halfRange;
-        var maxY = centerY + halfRange;
-        var maxZ = centerZ + halfRange;
+    // var maxX = centerX + halfRange;
+    // var maxY = centerY + halfRange;
+    // var maxZ = centerZ + halfRange;
 
-        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-    }
+    // return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+    // }
 
     public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
@@ -516,6 +580,8 @@ public class TeleporterState {
         tag.putDouble("externalCapacitorCharge", _externalCapacitorCharge);
         tag.putDouble("externalCapacitorMax", _externalCapacitorMax);
         tag.putBoolean("showAreaOfEffect", _showAreaOfEffect);
+        tag.putBoolean("pendingRedstonePulse", _pendingRedstonePulse);
+        tag.putBoolean("redstoneState", _redstoneState);
 
         return tag;
     }
@@ -543,6 +609,8 @@ public class TeleporterState {
         _externalCapacitorCharge = tag.getDouble("externalCapacitorCharge");
         _externalCapacitorMax = tag.getDouble("externalCapacitorMax");
         _showAreaOfEffect = tag.getBoolean("showAreaOfEffect");
+        _pendingRedstonePulse = tag.getBoolean("pendingRedstonePulse");
+        _redstoneState = tag.getBoolean("redstoneState");
         markDirty();
     }
 }

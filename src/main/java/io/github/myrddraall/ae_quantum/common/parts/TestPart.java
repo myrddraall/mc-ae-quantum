@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.slf4j.Logger;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 
 import appeng.api.config.Actionable;
@@ -48,10 +47,9 @@ import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.Lin
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterState;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.Teleporters;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -66,6 +64,7 @@ import net.minecraftforge.common.util.LazyOptional;
 public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGridTickable, InternalInventoryHost {
 
     protected static final Logger logger = LogUtils.getLogger();
+    protected static final double CREATIVE_CAP_MAX = 1000000000.0;
 
     @PartModels
     private static final IPartModel MODELS = new PartModel(AppEng.makeId("part/energy_acceptor"));
@@ -77,8 +76,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     private boolean _isGridOnline = false;
     private boolean _isGidActive = false;
     private boolean _isGidPowered = false;
-    private boolean _pendingRedstonePulse = false;
-    private boolean _lastRedstoneState = false;
+    // private boolean _pendingRedstonePulse = false;
+    // private boolean _lastRedstoneState = false;
     private boolean _isCharging = false;
 
     private TeleporterState _state = new TeleporterState();
@@ -110,10 +109,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     @Override
     public void addToWorld() {
         super.addToWorld();
+        _state.setRedstoneState(getHost().hasRedstone());
         initializeTeleporterState();
-
-        _lastRedstoneState = getHost().hasRedstone();
-        if (_pendingRedstonePulse) {
+        if (_state.hasPendingRedstonePulse()) {
             alertDevice();
         }
     }
@@ -140,7 +138,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     private void updateExternalCapacitorCharge() {
         var item = _eneregyInv.getStackInSlot(0);
-        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+        if (isCreateEnergyCell()) {
+            _state.setExternalCapacitorCharge(CREATIVE_CAP_MAX);
+
+        } else if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
             var energyCell = (IAEItemPowerStorage) item.getItem();
             var currentPower = energyCell.getAECurrentPower(item);
             _state.setExternalCapacitorCharge(currentPower);
@@ -151,7 +152,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     private void updateExternalCapacitorMax() {
         var item = _eneregyInv.getStackInSlot(0);
-        if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
+        if (isCreateEnergyCell()) {
+            _state.setExternalCapacitorMax(CREATIVE_CAP_MAX);
+        } else if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
             var energyCell = (IAEItemPowerStorage) item.getItem();
             var maxPower = energyCell.getAEMaxPower(item);
             _state.setExternalCapacitorMax(maxPower);
@@ -162,6 +165,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     private void chargeEnergyCell(double amount) {
         var item = _eneregyInv.getStackInSlot(0);
+        if (isCreateEnergyCell()) {
+            return;
+        }
         if (item != null && !item.isEmpty() && Platform.isChargeable(item)) {
             var energyCell = (IAEItemPowerStorage) item.getItem();
             energyCell.injectAEPower(item, amount, Actionable.MODULATE);
@@ -174,11 +180,11 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private boolean isInternalCapacitorFull() {
-        return _state.getInternalCapacitorCharge() >= _state.getInternalCapacitorMax();
+        return isCreateEnergyCell() || _state.getInternalCapacitorCharge() >= _state.getInternalCapacitorMax();
     }
 
     private boolean isExternalCapacitorFull() {
-        return _state.getExternalCapacitorCharge() >= _state.getExternalCapacitorMax();
+        return isCreateEnergyCell() || _state.getExternalCapacitorCharge() >= _state.getExternalCapacitorMax();
     }
 
     public void markForSave() {
@@ -192,8 +198,11 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         // setting.getValue(manager));
         updateRedstoneState();
 
+        _state.setSendMode(getTeleporterSendMode());
+        _state.setRecieveMode(getTeleporterRecieveMode());
+
         if (isInPulseMode()) {
-            _lastRedstoneState = getHost().hasRedstone();
+            _state.setRedstoneState(getHost().hasRedstone());
         }
     }
 
@@ -245,18 +254,9 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public void onNeighborChanged(BlockGetter level, BlockPos pos, BlockPos neighbor) {
-        if (isInPulseMode()) {
-            var redstoneState = getHost().hasRedstone();
-            if (redstoneState != _lastRedstoneState) {
-                _lastRedstoneState = redstoneState;
-                if (_lastRedstoneState && !_pendingRedstonePulse) {
-                    _pendingRedstonePulse = true;
-                    alertDevice();
-                }
-            }
-        } else {
-            updateRedstoneState();
-        }
+
+        updateRedstoneState();
+
     }
 
     @Override
@@ -279,19 +279,32 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private void updateRedstoneState() {
-        if (!isInPulseMode()) {
-            _pendingRedstonePulse = false;
-        }
-        if (!isSleeping()) {
-            wakeDevice();
+        if (isInPulseMode()) {
+            var redstoneState = getHost().hasRedstone();
+            var lastRedstoneState = _state.getRedstoneState();
+            if (redstoneState != lastRedstoneState) {
+                if (redstoneState && !_state.hasPendingRedstonePulse()) {
+                    _state.setPendingRedstonePulse(true);
+                    alertDevice();
+                }
+            }
         } else {
-            sleepDevice();
+            _state.setPendingRedstonePulse(false);
+        }
+
+        // if (!isSleeping()) {
+        // wakeDevice();
+        // } else {
+        // sleepDevice();
+        // }
+        if (getLevel() != null) {
+            updateTeleporterState();
         }
     }
 
     @Override
     protected boolean isSleeping() {
-        if (isInPulseMode() && _pendingRedstonePulse) {
+        if (isInPulseMode() && _state.hasPendingRedstonePulse()) {
             return false;
         } else {
             return super.isSleeping();
@@ -348,9 +361,13 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         _state.setPosition(getBlockEntity().getBlockPos());
         _state.setMode(getTeleporterMode());
         _state.setPosition(getBlockEntity().getBlockPos());
-        _state.setOnline(isGridReady());
+        _state.setOnline(isGridReady() && _state.getFrequency() != 0);
         _state.setEnergyUpgrades(getInstalledUpgrades(AEItems.ENERGY_CARD));
         _state.setCooldownUpgrades(getInstalledUpgrades(AEItems.SPEED_CARD));
+        _state.setRedstoneState(getHost().hasRedstone());
+        if(isCreateEnergyCell()) {
+              _state.setInternalCapacitorCharge(_state.getInternalCapacitorMax());
+        }
         if (_state.isDirty()) {
             saveChanges();
         }
@@ -358,7 +375,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     public void updateTeleporterConnection() {
         this.updateTeleporterState();
-        if (isGridReady()) {
+        if (_state.isOnline()) {
             connectTeleporter();
         } else {
             disconnectTeleporter();
@@ -437,6 +454,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private void chargeCapacitor(IGridNode gridNode, int ticksElapsed) {
+        if(isCreateEnergyCell()) {
+              _state.setInternalCapacitorCharge(_state.getInternalCapacitorMax());
+            return;
+        }
         var grid = gridNode.getGrid();
         var energyService = grid.getEnergyService();
         var currentPower = _state.getInternalCapacitorCharge();
@@ -468,7 +489,15 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     }
 
+    private boolean isCreateEnergyCell() {
+        var item = _eneregyInv.getStackInSlot(0);
+        return AEBlocks.CREATIVE_ENERGY_CELL.isSameAs(item);
+    }
+
     private void useCapacitor(double amount) {
+        if (isCreateEnergyCell()) {
+            return;
+        }
         var currentPower = _state.getExternalCapacitorCharge();
         var removePower = Math.min(currentPower, amount);
         if (removePower > 0) {
@@ -543,8 +572,12 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private List<Entity> detectEntities() {
-        AEQMod.logger.info("Detect entities: {} - {}", getTeleporterId(), _state.getAreaOfEffect());
-        return getLevel().getEntities(null, _state.getAreaOfEffect());
+        return getTeleporterCapability().map(cap -> {
+            var aoe = cap.calculateAreaOfEffect((ServerLevel) getLevel(), getPosition(), getSide(),
+                    getTeleporterScanRange());
+            AEQMod.logger.info("Detect entities: {} - {}", getTeleporterId(), aoe);
+            return getLevel().getEntities(null, aoe);
+        }).orElse(List.of());
     }
 
     @Override
@@ -665,66 +698,19 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public boolean canRecieveEntity() {
-        switch (getTeleporterRecieveMode()) {
-            case IGNORE:
-                return true;
-            case LOW_SIGNAL:
-                return !_lastRedstoneState;
-            case HIGH_SIGNAL:
-                return _lastRedstoneState;
-            default:
-                return false;
-        }
+        return true;
     }
 
     public boolean canSendEntity() {
-        if (getTeleporterMode() != TeleporterMode.ENTITY && getTeleporterMode() != TeleporterMode.SPATIAL) {
-            return false;
-        }
-        switch (getTeleporterSendMode()) {
-            case IGNORE:
-                return true;
-            case LOW_SIGNAL:
-                return !_lastRedstoneState;
-            case HIGH_SIGNAL:
-            case SIGNAL_PULSE:
-                return _lastRedstoneState;
-            default:
-                return false;
-        }
+        return getTeleporterMode() == TeleporterMode.ENTITY || getTeleporterMode() == TeleporterMode.SPATIAL;
     }
 
     public boolean canRecieveSpace() {
-        if (getTeleporterMode() != TeleporterMode.SPATIAL) {
-            return false;
-        }
-        switch (getTeleporterRecieveMode()) {
-            case IGNORE:
-                return true;
-            case LOW_SIGNAL:
-                return !_lastRedstoneState;
-            case HIGH_SIGNAL:
-                return _lastRedstoneState;
-            default:
-                return false;
-        }
+        return getTeleporterMode() == TeleporterMode.SPATIAL;
     }
 
     public boolean canSendSpace() {
-        if (getTeleporterMode() != TeleporterMode.SPATIAL) {
-            return false;
-        }
-        switch (getTeleporterSendMode()) {
-            case IGNORE:
-                return true;
-            case LOW_SIGNAL:
-                return !_lastRedstoneState;
-            case HIGH_SIGNAL:
-            case SIGNAL_PULSE:
-                return _lastRedstoneState;
-            default:
-                return false;
-        }
+        return getTeleporterMode() == TeleporterMode.SPATIAL;
     }
 
     public RedstoneMode getTeleporterSendMode() {
@@ -755,7 +741,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     private static class EnegyCellFilter implements IAEItemFilter {
         @Override
         public boolean allowInsert(InternalInventory inv, int slot, ItemStack stack) {
-            return AEBlocks.ENERGY_CELL.isSameAs(stack) || AEBlocks.DENSE_ENERGY_CELL.isSameAs(stack);
+            return AEBlocks.ENERGY_CELL.isSameAs(stack) || AEBlocks.DENSE_ENERGY_CELL.isSameAs(stack)
+                    || AEBlocks.CREATIVE_ENERGY_CELL.isSameAs(stack);
         }
     }
 
@@ -773,7 +760,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public void onTeleported(double energyCost, LinkMode mode) {
-        logger.info("Teleported: {} - {} - {}", getTeleporterId(), energyCost, mode);
+        // logger.info("Teleported: {} - {} - {}", getTeleporterId(), energyCost, mode);
         useCapacitor(energyCost);
         this.renderDynamic(getTeleporterId(), null, null, getUpgradeSlots(), getTeleporterScanRange());
 
@@ -783,236 +770,237 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     public boolean requireDynamicRender() {
         // logger.info("Require dynamic render: {} - {}", getTeleporterId(),
         // getTeleporterLinkStatus());
-        return true;
-    }
-
-    @Override
-    public void renderDynamic(float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int combinedLightIn,
-            int combinedOverlayIn) {
-        // logger.info("Render dynamic: {} - {}", getTeleporterId(),
-        // getTeleporterLinkStatus());
-
-        if (poseStack == null) {
-            return;
-        }
-
-        var state = new TeleporterState();
-        state.setRange(3);
-        state.setPosition(getPosition());
-
-        var area = state.getAreaOfEffect();
-
-        if (area != null) {
-            // Render the box with thick edges and transparent sides
-            poseStack.pushPose();
-            // poseStack.translate(area.minX, area.minY, area.minZ);
-            var posMat = poseStack.last().pose();
-
-            var buffer = buffers.getBuffer(RenderType.lines());
-
-            var x1 = (float) area.minX;
-            var y1 = (float) area.minY;
-            var z1 = (float) area.minZ;
-            var x2 = (float) area.maxX;
-            var y2 = (float) area.maxY;
-            var z2 = (float) area.maxZ;
-
-            // n
-            buffer
-                    .vertex(posMat, x1, y1, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(1, 0, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x2, y1, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(1, 0, 0)
-                    .endVertex();
-
-            buffer
-                    .vertex(posMat, x2, y2, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(-1, 0, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x1, y2, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(-1, 0, 0)
-                    .endVertex();
-
-            // s
-
-            buffer
-                    .vertex(posMat, x2, y1, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(-1, 0, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x1, y1, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(-1, 0, 0)
-                    .endVertex();
-
-            buffer
-                    .vertex(posMat, x1, y2, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(1, 0, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x2, y2, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(1, 0, 0)
-                    .endVertex();
-            // w
-
-            buffer
-                    .vertex(posMat, x1, y1, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x1, y1, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, 1)
-                    .endVertex();
-
-            buffer
-                    .vertex(posMat, x1, y2, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, -1)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x1, y2, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, -1)
-                    .endVertex();
-            // e
-
-            buffer
-                    .vertex(posMat, x2, y1, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, -1)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x2, y1, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, -1)
-                    .endVertex();
-
-            buffer
-                    .vertex(posMat, x2, y2, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, 1)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x2, y2, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 0, 1)
-                    .endVertex();
-
-            // nw
-            buffer
-                    .vertex(posMat, x1, y1, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 1, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x1, y2, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 1, 0)
-                    .endVertex();
-
-            // ne
-            buffer
-                    .vertex(posMat, x2, y2, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, -1, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x2, y1, z1)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, -1, 0)
-                    .endVertex();
-            // se
-            buffer
-                    .vertex(posMat, x2, y1, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 1, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x2, y2, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, 1, 0)
-                    .endVertex();
-            // sw
-            buffer
-                    .vertex(posMat, x1, y2, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, -1, 0)
-                    .endVertex();
-            buffer
-                    .vertex(posMat, x1, y1, z2)
-                    .color(0, 255, 0, 255)
-                    .uv(0, 0)
-                    .uv2(0, 0)
-                    .normal(0, -1, 0)
-                    .endVertex();
-
-            // buffer
-            // .vertex(area.maxX, area.minY, area.minZ)
-            // .color(0, 255, 0, 255)
-            // .uv(0, 0)
-            // .uv2(0, 0)
-
-            // .endVertex();
-
-            poseStack.popPose();
-        }
+        return false;
     }
 }
+// @Override
+// public void renderDynamic(float partialTicks, PoseStack poseStack,
+// MultiBufferSource buffers, int combinedLightIn,
+// // int combinedOverlayIn) {
+// // // logger.info("Render dynamic: {} - {}", getTeleporterId(),
+// // // getTeleporterLinkStatus());
+
+// // if (poseStack == null) {
+// // return;
+// // }
+
+// // var state = new TeleporterState();
+// // state.setRange(3);
+// // state.setPosition(getPosition());
+
+// // var area = state.getAreaOfEffect();
+
+// // if (area != null) {
+// // // Render the box with thick edges and transparent sides
+// // poseStack.pushPose();
+// // // poseStack.translate(area.minX, area.minY, area.minZ);
+// // var posMat = poseStack.last().pose();
+
+// // var buffer = buffers.getBuffer(RenderType.lines());
+
+// // var x1 = (float) area.minX;
+// // var y1 = (float) area.minY;
+// // var z1 = (float) area.minZ;
+// // var x2 = (float) area.maxX;
+// // var y2 = (float) area.maxY;
+// // var z2 = (float) area.maxZ;
+
+// // // n
+// // buffer
+// // .vertex(posMat, x1, y1, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(1, 0, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x2, y1, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(1, 0, 0)
+// // .endVertex();
+
+// // buffer
+// // .vertex(posMat, x2, y2, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(-1, 0, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x1, y2, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(-1, 0, 0)
+// // .endVertex();
+
+// // // s
+
+// // buffer
+// // .vertex(posMat, x2, y1, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(-1, 0, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x1, y1, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(-1, 0, 0)
+// // .endVertex();
+
+// // buffer
+// // .vertex(posMat, x1, y2, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(1, 0, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x2, y2, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(1, 0, 0)
+// // .endVertex();
+// // // w
+
+// // buffer
+// // .vertex(posMat, x1, y1, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, 1)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x1, y1, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, 1)
+// // .endVertex();
+
+// // buffer
+// // .vertex(posMat, x1, y2, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, -1)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x1, y2, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, -1)
+// // .endVertex();
+// // // e
+
+// // buffer
+// // .vertex(posMat, x2, y1, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, -1)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x2, y1, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, -1)
+// // .endVertex();
+
+// // buffer
+// // .vertex(posMat, x2, y2, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, 1)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x2, y2, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 0, 1)
+// // .endVertex();
+
+// // // nw
+// // buffer
+// // .vertex(posMat, x1, y1, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 1, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x1, y2, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 1, 0)
+// // .endVertex();
+
+// // // ne
+// // buffer
+// // .vertex(posMat, x2, y2, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, -1, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x2, y1, z1)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, -1, 0)
+// // .endVertex();
+// // // se
+// // buffer
+// // .vertex(posMat, x2, y1, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 1, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x2, y2, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, 1, 0)
+// // .endVertex();
+// // // sw
+// // buffer
+// // .vertex(posMat, x1, y2, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, -1, 0)
+// // .endVertex();
+// // buffer
+// // .vertex(posMat, x1, y1, z2)
+// // .color(0, 255, 0, 255)
+// // .uv(0, 0)
+// // .uv2(0, 0)
+// // .normal(0, -1, 0)
+// // .endVertex();
+
+// // // buffer
+// // // .vertex(area.maxX, area.minY, area.minZ)
+// // // .color(0, 255, 0, 255)
+// // // .uv(0, 0)
+// // // .uv2(0, 0)
+
+// // // .endVertex();
+
+// // poseStack.popPose();
+// // }
+// }
+// }

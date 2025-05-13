@@ -1,8 +1,5 @@
 package io.github.myrddraall.ae_quantum.client.gui.screens;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.ScreenStyle;
 import appeng.client.gui.widgets.ProgressBar;
@@ -15,6 +12,7 @@ import io.github.myrddraall.ae_quantum.client.gui.widgets.BlitterWidget;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.ProgressBarWithTooltipFix;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterRecieveModeButton;
 import io.github.myrddraall.ae_quantum.client.gui.widgets.TeleporterSendModeButton;
+import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterMode;
 import io.github.myrddraall.ae_quantum.common.localization.GuiText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -92,12 +90,14 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         energyBarThis = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
-                return menu.thisSide != null ? (int) menu.thisSide.getCapacitorCharge() : 0;
+                return menu.thisSide != null
+                        ? (int) (menu.thisSide.getCapacitorCharge() / menu.thisSide.getCapacitorChargeMax() * 100)
+                        : 0;
             }
 
             @Override
             public int getMaxProgress() {
-                return menu.thisSide != null ? (int) menu.thisSide.getCapacitorChargeMax() : 1;
+                return 100;
             }
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarThis", energyBarThis);
@@ -105,12 +105,14 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         energyBarOther = new ProgressBarWithTooltipFix(new IProgressProvider() {
             @Override
             public int getCurrentProgress() {
-                return menu.otherSide != null ? (int) menu.otherSide.getCapacitorCharge() : 0;
+                return menu.otherSide != null
+                        ? (int) (menu.otherSide.getCapacitorCharge() / menu.otherSide.getCapacitorChargeMax() * 100)
+                        : 0;
             }
 
             @Override
             public int getMaxProgress() {
-                return menu.otherSide != null ? (int) menu.otherSide.getCapacitorChargeMax() : 1;
+                return 100;
             }
         }, style.getImage("energyBar"), ProgressBar.Direction.VERTICAL);
         widgets.add("energyBarOther", energyBarOther);
@@ -120,7 +122,7 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
 
         this.redstoneModeRecieve = new TeleporterRecieveModeButton();
         addToLeftToolbar(redstoneModeRecieve);
-        
+
     }
 
     @Override
@@ -151,8 +153,8 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
         redstoneModeSend.set(redstoneSend);
         redstoneModeRecieve.set(redstoneRecieve);
 
-        redstoneModeSend.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
-        redstoneModeRecieve.setVisibility(menu.hasUpgrade(AEItems.REDSTONE_CARD));
+        redstoneModeSend.setVisibility(showSendModeButton());
+        redstoneModeRecieve.setVisibility(showRecieveModeButton());
     }
 
     private void updateOtherSideGui(boolean linked) {
@@ -217,5 +219,16 @@ public class TestPartScreen extends UpgradeableScreen<TestPartMenu> {
             cooldownBarOther.setFullMsg(cooldownText);
         }
 
+    }
+
+    private boolean showSendModeButton() {
+        if (!menu.hasUpgrade(AEItems.REDSTONE_CARD)) {
+            return false;
+        }
+        return menu.thisSide.mode() != TeleporterMode.RECIEVE_ENTITY;
+    }
+
+    private boolean showRecieveModeButton() {
+        return menu.hasUpgrade(AEItems.REDSTONE_CARD);
     }
 }
