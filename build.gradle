@@ -1,114 +1,122 @@
-plugins {
-    id 'idea'
-    id 'java-library'
-    id 'maven-publish'
-    id 'net.neoforged.moddev.legacyforge' version '2.0.78'
+buildscript {
+    repositories {
+        // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
 }
 
-tasks.named('wrapper', Wrapper).configure {
-    // Define wrapper values here so as to not have to always do so when updating gradlew.properties.
-    // Switching this to Wrapper.DistributionType.ALL will download the full gradle sources that comes with
-    // documentation attached on cursor hover of gradle classes and methods. However, this comes with increased
-    // file size for Gradle. If you do switch this to ALL, run the Gradle wrapper task twice afterwards.
-    // (Verify by checking gradle/wrapper/gradle-wrapper.properties to see if distributionUrl now points to `-all`)
-    distributionType = Wrapper.DistributionType.BIN
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
+
+apply plugin: 'org.spongepowered.mixin'
 
 version = mod_version
 group = mod_group_id
-
-repositories {
-    mavenLocal()
-    maven {
-        name "Modmaven"
-        url "https://modmaven.dev/"
-        // For Gradle 5.1 and above, limit it to just AE2
-        content {
-            includeGroup("appeng")
-        }
-    }
-    maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
-    maven { url = "https://maven.tterrag.com" } // Registrate
-    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
-}
 
 base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 21 to end users in 1.20.1, so mods should target Java 17.
+// Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-legacyForge {
-    // Specify the version of MinecraftForge to use.
-    version = project.minecraft_version + '-' + project.forge_version
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+minecraft {
+    // The mappings can be changed at any time and must be in the following format.
+    // Channel:   Version:
+    // official   MCVersion             Official field/method names from Mojang mapping files
+    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
+    //
+    // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
+    // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
+    //
+    // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
+    // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
+    //
+    // Use non-default mappings at your own risk. They may not always work.
+    // Simply re-run your setup task after changing the mappings to update your workspace.
+    mappings channel: mapping_channel, version: mapping_version
 
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
+    // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
+    // In most cases, it is not necessary to enable.
+    // enableEclipsePrepareRuns = true
+    // enableIdeaPrepareRuns = true
 
-    // validateAccessTransformers = true
-    // This line is optional. Access Transformers are automatically detected
-    // accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
+    // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
+    // It is REQUIRED to be set to true for this template to function.
+    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+    copyIdeResources = true
+
+    // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
+    // The folder name can be set on a run configuration using the "folderName" property.
+    // By default, the folder name of a run configuration is the name of the Gradle project containing it.
+    // generateRunFolders = true
+
+    // This property enables access transformers for use in development.
+    // They will be applied to the Minecraft artifact.
+    // The access transformer file can be anywhere in the project.
+    // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
+    // This default location is a best practice to automatically put the file in the right place in the final jar.
+    // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
 
     // Default run configurations.
     // These can be tweaked, removed, or duplicated as needed.
     runs {
+        // applies to all the run configs below
+        configureEach {
+            workingDirectory project.file('run')
+
+            // Recommended logging data for a userdev environment
+            // The markers can be added/remove as needed separated by commas.
+            // "SCAN": For mods scan.
+            // "REGISTRIES": For firing of registry events.
+            // "REGISTRYDUMP": For getting the contents of all registries.
+            property 'forge.logging.markers', 'REGISTRIES'
+
+            // Recommended logging level for the console
+            // You can set various levels here.
+            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
+            property 'forge.logging.console.level', 'debug'
+
+            mods {
+                ae_quantum {
+                    source sourceSets.main
+                }
+            }
+        }
+
         client {
-            client()
-            // systemProperty "mixin.env.remapRefMap", "true"
-            // systemProperty "mixin.env.refMapRemappingFile", "${projectDir}/build/createSrgToMcp/output.srg"
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
-            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+            property 'forge.enabledGameTestNamespaces', mod_id
         }
 
         server {
-            server()
-            programArgument '--nogui'
-            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
         }
 
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
-            type = "gameTestServer"
-            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+            property 'forge.enabledGameTestNamespaces', mod_id
         }
 
         data {
-            data()
-
-            // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
-            // gameDirectory = project.file('run-data')
+            // example of overriding the workingDirectory set in configureEach above
+            workingDirectory project.file('run-data')
 
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
-        }
-
-        // applies to all the run configs above
-        configureEach {
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
-            logLevel = org.slf4j.event.Level.DEBUG
-        }
-    }
-
-    mods {
-        // define mod <-> source bindings
-        // these are used to tell the game which sources are for which mod
-        // mostly optional in a single mod project
-        // but multi mod projects should define one per mod
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
         }
     }
 }
@@ -116,138 +124,965 @@ legacyForge {
 // Include resources generated by data generators.
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-// Sets up a dependency configuration called 'localRuntime' and a deobfuscating one called 'modLocalRuntime'
-// These configurations should be used instead of 'runtimeOnly' to declare
-// a dependency that will be present for runtime testing but that is
-// "optional", meaning it will not be pulled by dependents of this mod.
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
-}
-obfuscation {
-    createRemappingConfiguration(configurations.localRuntime)
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven {
+        url = "https://cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
+    
+    maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
+    maven { url = "https://maven.tterrag.com" } // Registrate
+    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
+    
+    maven {
+        url = "https://maven.blamejared.com/"
+    }
+    maven {
+        url = "https://dvs1.progwml6.com/files/maven/"
+    }
+    maven {
+        name = "Modmaven"
+        url = "https://modmaven.dev/"
+    }
 }
 
 dependencies {
-    // If you wish to declare dependencies against mods, make sure to use the 'mod*' configurations so that they're remapped.
-	// See https://github.com/neoforged/ModDevGradle/blob/main/LEGACY.md#remapping-mod-dependencies for more information.
-	
-    // Example optional mod dependency with JEI
+    // Specify the version of Minecraft to use.
+    // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
+    // The "userdev" classifier will be requested and setup by ForgeGradle.
+    // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
+    // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // implementation fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+
+    compileOnly fg.deobf('curse.maven:applied-energistics-2-223794:4777696')
+    runtimeOnly fg.deobf('curse.maven:applied-energistics-2-223794:4777696')
+
+    implementation(fg.deobf("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false })
+    implementation(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"))
+    compileOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}"))
+    runtimeOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}"))
+    implementation(fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}"))
+    implementation("io.github.llamalad7:mixinextras-forge:0.4.1")
+    // compileOnly fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}")
+
+
+    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // modCompileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // modCompileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // modLocalRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
+    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
+    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
     // The group id is ignored when searching -- in this case, it is "blank"
-    // modImplementation "blank:coolmod-${mc_version}:${coolmod_version}"
-
-    // Example mod dependency using a file as dependency
-    // modImplementation files("libs/coolmod-${mc_version}-${coolmod_version}.jar")
-
-    // Example project dependency using a sister or child project:
-    // modImplementation project(":myproject")
+    // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
-
-    // AE2: Compile against and run with it
-    modImplementation "appeng:appliedenergistics2-forge:${ae2_version}"
-
-    // Create and friends: Only present at runtime for dev/testing, not required for users
-    modLocalRuntime("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
-    modLocalRuntime("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
-    modLocalRuntime("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
-    modLocalRuntime("com.tterrag.registrate:Registrate:${registrate_version}")
-    modLocalRuntime("io.github.llamalad7:mixinextras-forge:0.4.1")
-
-    // modCompileOnly "appeng:appliedenergistics2-forge:${ae2_version}"
-    // modLocalRuntime "appeng:appliedenergistics2-forge:${ae2_version}"
-
-    // modLocalRuntime("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
-    // modLocalRuntime("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
-    // // modCompileOnly("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}")
-    // modLocalRuntime("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
-    // modLocalRuntime("com.tterrag.registrate:Registrate:${registrate_version}")
-    // // compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
-    // modLocalRuntime("io.github.llamalad7:mixinextras-forge:0.4.1")
-
-    // // modImplementation files("./libs/appliedenergistics2-19.2.8.jar")
-    // // modImplementation files("libs/appliedenergistics2-19.2.8.jar")
-
-    // modRuntimeOnly files("libs/appliedenergistics2-19.2.8.jar")
-
 }
 
-// Uncomment the lines below if you wish to configure mixin. The mixin file should be named modid.mixins.json.
-/*
-mixin {
-    add sourceSets.main, "${mod_id}.refmap.json"
-    config "${mod_id}.mixins.json"
-}
 
-dependencies {
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-}
 
-jar {
-    manifest.attributes([
-            "MixinConfigs": "${mod_id}.mixins.json"
-    ])
-}
-*/
 
 // This block of code expands all declared replace properties in the specified resource targets.
 // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
+// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
-            minecraft_version        : minecraft_version,
-            minecraft_version_range  : minecraft_version_range,
-            forge_version            : forge_version,
-            forge_version_range      : forge_version_range,
-            loader_version_range     : loader_version_range,
-            mod_id                   : mod_id,
-            mod_name                 : mod_name,
-            mod_license              : mod_license,
-            mod_version              : mod_version,
-            mod_authors              : mod_authors,
-            mod_description          : mod_description
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version: forge_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors: mod_authors, mod_description: mod_description,
     ]
     inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
-}
-// Include the output of "generateModMetadata" as an input directory for the build
-// this works with both building through Gradle and the IDE.
-sourceSets.main.resources.srcDir generateModMetadata
-// To avoid having to run "generateModMetadata" manually, make it run on every project reload
-legacyForge.ideSyncTask generateModMetadata
 
-// Example configuration to allow publishing using the maven-publish plugin
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            from components.java
-        }
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
     }
-    repositories {
-        maven {
-            url "file://${project.projectDir}/repo"
-        }
+}
+
+// Example for how to get properties into the manifest for reading at runtime.
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1', // We are version 1 of ourselves
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
     }
+
+    // This is the preferred method to reobfuscate your jar file
+    finalizedBy 'reobfJar'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
 
-// IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
-idea {
-    module {
-        downloadSources = true
-        downloadJavadoc = true
-    }
-}
+
+
+
+// task sourcesJar(type: Jar, dependsOn: classes) {
+//     classifier = 'sources'
+//     from sourceSets.main.allSource
+// }
+
+// tasks.withType(JavaCompile).configureEach {
+//     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+// }
+
+// // Example for how to get properties into the manifest for reading at runtime.
+// tasks.named('jar', Jar).configure {
+//     manifest {
+//         attributes([
+//                 'Specification-Title'     : mod_id,
+//                 'Specification-Vendor'    : mod_authors,
+//                 'Specification-Version'   : '1', // We are version 1 of ourselves
+//                 'Implementation-Title'    : project.name,
+//                 'Implementation-Version'  : project.jar.archiveVersion,
+//                 'Implementation-Vendor'   : mod_authors,
+//                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+//         ])
+//     }
+
+//     // This is the preferred method to reobfuscate your jar file
+//     finalizedBy 'reobfJar'
+// }
+
+// // This block of code expands all declared replace properties in the specified resource targets.
+// // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
+// // When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
+// // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+// tasks.named('processResources', ProcessResources).configure {
+//     var replaceProperties = [
+//             minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+//             forge_version: forge_version, forge_version_range: forge_version_range,
+//             loader_version_range: loader_version_range,
+//             mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+//             mod_authors: mod_authors, mod_description: mod_description,
+//     ]
+//     inputs.properties replaceProperties
+
+//     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+//         expand replaceProperties + [project: project]
+//     }
+// }
+
+// // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
+// // tasks.named('publish').configure {
+// //     dependsOn 'reobfJar'
+// // }
+
+// // Example configuration to allow publishing using the maven-publish plugin
+// publishing {
+//     publications {
+//         register('mavenJava', MavenPublication) {
+//             artifact jar
+//         }
+//     }
+//     repositories {
+//         maven {
+//             url "file://${project.projectDir}/mcmodsrepo"
+//         }
+//     }
+// }
+
+// tasks.withType(JavaCompile).configureEach {
+//     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+// }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// plugins {
+//     id 'eclipse'
+//     id 'idea'
+//     id 'maven-publish'
+//     id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+// }
+
+// version = mod_version
+// group = mod_group_id
+
+// base {
+//     archivesName = mod_id
+// }
+
+// // Mojang ships Java 21 to end users in 1.20.5+, so your mod should target Java 21.
+// java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+// minecraft {
+//     // The mappings can be changed at any time and must be in the following format.
+//     // Channel:   Version:
+//     // official   MCVersion             Official field/method names from Mojang mapping files
+//     // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
+//     //
+//     // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
+//     // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
+//     //
+//     // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
+//     // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
+//     //
+//     // Use non-default mappings at your own risk. They may not always work.
+//     // Simply re-run your setup task after changing the mappings to update your workspace.
+//     mappings channel: mapping_channel, version: mapping_version
+    
+//     // Tell FG to not automtically create the reobf tasks, as we now use Official mappings at runtime, If you don't use them at dev time then you'll have to fix your reobf yourself.
+//     reobf = false
+
+//     // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
+//     // In most cases, it is not necessary to enable.
+//     // enableEclipsePrepareRuns = true
+//     // enableIdeaPrepareRuns = true
+
+//     // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
+//     // It is REQUIRED to be set to true for this template to function.
+//     // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+//     copyIdeResources = true
+
+//     // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
+//     // The folder name can be set on a run configuration using the "folderName" property.
+//     // By default, the folder name of a run configuration is the name of the Gradle project containing it.
+//     // generateRunFolders = true
+
+//     // This property enables access transformers for use in development.
+//     // They will be applied to the Minecraft artifact.
+//     // The access transformer file can be anywhere in the project.
+//     // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
+//     // This default location is a best practice to automatically put the file in the right place in the final jar.
+//     // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
+    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+//     // Default run configurations.
+//     // These can be tweaked, removed, or duplicated as needed.
+//     runs {
+//         // applies to all the run configs below
+//         configureEach {
+//             workingDirectory project.file('run')
+
+//             // Recommended logging data for a userdev environment
+//             // The markers can be added/remove as needed separated by commas.
+//             // "SCAN": For mods scan.
+//             // "REGISTRIES": For firing of registry events.
+//             // "REGISTRYDUMP": For getting the contents of all registries.
+//             property 'forge.logging.markers', 'REGISTRIES'
+
+//             // Recommended logging level for the console
+//             // You can set various levels here.
+//             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
+//             property 'forge.logging.console.level', 'debug'
+//         }
+
+//         client {
+//             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
+//             property 'forge.enabledGameTestNamespaces', mod_id
+//         }
+
+//         server {
+//             property 'forge.enabledGameTestNamespaces', mod_id
+//             args '--nogui'
+//         }
+
+//         // This run config launches GameTestServer and runs all registered gametests, then exits.
+//         // By default, the server will crash when no gametests are provided.
+//         // The gametest system is also enabled by default for other run configs under the /test command.
+//         gameTestServer {
+//             property 'forge.enabledGameTestNamespaces', mod_id
+//         }
+
+//         data {
+//             // example of overriding the workingDirectory set in configureEach above
+//             workingDirectory project.file('run-data')
+
+//             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+//             args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+//         }
+//     }
+// }
+
+// // Include resources generated by data generators.
+// sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// repositories {
+//     // Put repositories for dependencies here
+//     // ForgeGradle automatically adds the Forge maven and Maven Central for you
+
+//     // If you have mod jar dependencies in ./libs, you can declare them as a repository like so.
+//     // See https://docs.gradle.org/current/userguide/declaring_repositories.html#sub:flat_dir_resolver
+//     // flatDir {
+//     //     dir 'libs'
+//     // }
+// }
+
+// dependencies {
+//     // Specify the version of Minecraft to use.
+//     // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
+//     // The "userdev" classifier will be requested and setup by ForgeGradle.
+//     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
+//     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
+//     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+//     // Example mod dependency with JEI
+//     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
+//     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
+//     // compileOnly "mezz.jei:jei-${mc_version}-forge-api:${jei_version}"
+//     // runtimeOnly "mezz.jei:jei-${mc_version}-forge:${jei_version}"
+
+//     // Example mod dependency using a mod jar from ./libs with a flat dir repository
+//     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
+//     // The group id is ignored when searching -- in this case, it is "blank"
+//     // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
+
+//     // For more info:
+//     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
+//     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+// }
+
+// // This block of code expands all declared replace properties in the specified resource targets.
+// // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
+// // When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
+// // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+// tasks.named('processResources', ProcessResources).configure {
+//     var replaceProperties = [
+//             minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+//             forge_version: forge_version, forge_version_range: forge_version_range,
+//             loader_version_range: loader_version_range,
+//             mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+//             mod_authors: mod_authors, mod_description: mod_description,
+//     ]
+//     inputs.properties replaceProperties
+
+//     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+//         expand replaceProperties + [project: project]
+//     }
+// }
+
+// // Example for how to get properties into the manifest for reading at runtime.
+// tasks.named('jar', Jar).configure {
+//     manifest {
+//         attributes([
+//             'Specification-Title'     : mod_id,
+//             'Specification-Vendor'    : mod_authors,
+//             'Specification-Version'   : '1', // We are version 1 of ourselves
+//             'Implementation-Title'    : project.name,
+//             'Implementation-Version'  : project.jar.archiveVersion,
+//             'Implementation-Vendor'   : mod_authors
+//         ])
+//     }
+// }
+
+// // Example configuration to allow publishing using the maven-publish plugin
+// publishing {
+//     publications {
+//         register('mavenJava', MavenPublication) {
+//             artifact jar
+//         }
+//     }
+//     repositories {
+//         maven {
+//             url "file://${project.projectDir}/mcmodsrepo"
+//         }
+//     }
+// }
+
+// tasks.withType(JavaCompile).configureEach {
+//     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+// }
+
+// // IntelliJ no longer downloads javadocs and sources by default.
+// // This tells Gradle to force IDEA to do it.
+// idea.module { downloadJavadoc = downloadSources = true }
+
+// eclipse {
+//     // Run everytime eclipse builds the code
+//     //autoBuildTasks genEclipseRuns
+//     // Run when importing the project
+//     synchronizationTasks 'genEclipseRuns'
+// }
+
+// // Merge the resources and classes into the same directory. 
+// // This is done because java expects modules to be in a single directory.
+// // And if we have it in multiple we have to do performance intensive hacks like having the UnionFileSystem
+// // This will eventually be migrated to ForgeGradle so modders don't need to manually do it. But that is later.
+// sourceSets.each {
+//     def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+//     it.output.resourcesDir = dir
+//     it.java.destinationDirectory = dir
+// }
+
+
+
+
+// buildscript {
+//     dependencies {
+//         classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+//     }
+// }
+
+// plugins {
+//     id 'maven-publish'
+//     id 'net.neoforged.gradle' version '[6.0.13, 6.2)'
+//     id 'org.spongepowered.mixin' version '0.7.+'
+// }
+
+// group = "${mod_group_id}"
+// version = "${mod_version}"
+
+// base {
+//     archivesName = mod_name
+// }
+
+// java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// minecraft {
+//     mappings channel: mapping_channel, version: mapping_version
+//     copyIdeResources = true
+//     runs {
+//         configureEach {
+//             workingDirectory project.file('run')
+//             property 'forge.logging.markers', 'REGISTRIES'
+//             property 'forge.logging.console.level', 'debug'
+//             mods {
+//                 "${mod_id}" {
+//                     source sourceSets.main
+//                 }
+//             }
+//         }
+
+//         client {
+//             property 'forge.enabledGameTestNamespaces', mod_id
+//         }
+
+//         server {
+//             property 'forge.enabledGameTestNamespaces', mod_id
+//             args '--nogui'
+//         }
+//         gameTestServer {
+//             property 'forge.enabledGameTestNamespaces', mod_id
+//         }
+
+//         data {
+//             workingDirectory project.file('run-data')
+//             args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+//         }
+//     }
+// }
+
+// sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// repositories {
+//     mavenLocal()
+//     mavenCentral()
+//     maven {
+//         url = "https://cursemaven.com"
+//         content {
+//             includeGroup "curse.maven"
+//         }
+//     }
+//     maven {
+//         url = "https://maven.blamejared.com/"
+//     }
+//     maven {
+//         url = "https://dvs1.progwml6.com/files/maven/"
+//     }
+//     maven {
+//         name = "Modmaven"
+//         url = "https://modmaven.dev/"
+//     }
+// }
+
+// dependencies {
+//     minecraft "net.neoforged:forge:${minecraft_version}-${forge_version}"
+//     // implementation fg.deobf("curse.maven:glodium-957920:5024300")
+//     // compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge:15.0.0.12")
+//     // for some reason this deobf jar fails to load at file correctly
+//     compileOnly fg.deobf("appeng:appliedenergistics2-forge:15.0.12")
+//     // compileOnly fg.deobf("curse.maven:jade-324717:4768593")
+//     annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
+//     // runtime test
+//     // runtimeOnly fg.deobf("mezz.jei:jei-1.20.1-forge:15.0.0.12")
+//     // runtimeOnly fg.deobf("curse.maven:applied-energistics-2-223794:4777696")
+//     // runtimeOnly fg.deobf("curse.maven:jade-324717:4768593")
+// }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// buildscript {
+//     repositories {
+//         // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
+//         maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+//         mavenCentral()
+//     }
+//     dependencies {
+//         classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+//     }
+// }
+
+// plugins {
+//     id 'net.neoforged.gradle' version '[6.0.13, 6.2)'
+//     id 'org.spongepowered.mixin' version '0.7.+'
+// }
+
+// apply plugin: 'org.spongepowered.mixin'
+
+// group = "${mod_group_id}"
+// version = "${mod_version}"
+
+
+// java {
+//     archivesBaseName = "${mod_id}"
+//     toolchain.languageVersion = JavaLanguageVersion.of(17)
+// }
+
+
+// minecraft {
+//     // The mappings can be changed at any time and must be in the following format.
+//     // Channel:   Version:
+//     // official   MCVersion             Official field/method names from Mojang mapping files
+//     // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
+//     //
+//     // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
+//     // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
+//     //
+//     // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
+//     // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
+//     //
+//     // Use non-default mappings at your own risk. They may not always work.
+//     // Simply re-run your setup task after changing the mappings to update your workspace.
+//     mappings channel: 'official', version: minecraft_version
+
+//     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+//     // Default run configurations.
+//     // These can be tweaked, removed, or duplicated as needed.
+//     runs {
+//         client {
+//             workingDirectory project.file('run')
+
+//             // Recommended logging data for a userdev environment
+//             // The markers can be added/remove as needed separated by commas.
+//             // "SCAN": For mods scan.
+//             // "REGISTRIES": For firing of registry events.
+//             // "REGISTRYDUMP": For getting the contents of all registries.
+//             property 'forge.logging.markers', 'REGISTRIES'
+
+
+//             // Recommended logging level for the console
+//             // You can set various levels here.
+//             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
+//             property 'forge.logging.console.level', 'debug'
+
+//                         // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
+//             property 'forge.enabledGameTestNamespaces', "${mod_id}"
+            
+//             mods {
+//                 createappliedkinetics {
+//                     source sourceSets.main
+//                 }
+//             }
+//         }
+
+//         server {
+//             workingDirectory project.file('run')
+
+//             property 'forge.logging.markers', 'REGISTRIES'
+
+//             property 'forge.logging.console.level', 'debug'
+
+//                         property 'forge.enabledGameTestNamespaces', "${mod_id}"
+            
+//             mods {
+//                 createappliedkinetics {
+//                     source sourceSets.main
+//                 }
+//             }
+//         }
+
+//         // This run config launches GameTestServer and runs all registered gametests, then exits.
+//         // By default, the server will crash when no gametests are provided.
+//         // The gametest system is also enabled by default for other run configs under the /test command.
+//         gameTestServer {
+//             workingDirectory project.file('run')
+
+//             property 'forge.logging.markers', 'REGISTRIES'
+
+//             property 'forge.logging.console.level', 'debug'
+
+//             property 'forge.enabledGameTestNamespaces', "${mod_id}"
+
+//             mods {
+//                 createappliedkinetics {
+//                     source sourceSets.main
+//                 }
+//             }
+//         }
+
+//         data {
+//             workingDirectory project.file('run')
+
+//             property 'forge.logging.markers', 'REGISTRIES'
+
+//             property 'forge.logging.console.level', 'debug'
+
+//             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+//             args '--mod', "${mod_id}", '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+
+//             mods {
+//                 "${mod_id}" {
+//                     source sourceSets.main
+//                 }
+//             }
+//         }
+//     }
+// }
+
+// mixin {
+//     add sourceSets.main, "${mod_id}.refmap.json"
+
+//     config "${mod_id}.mixins.json"
+// }
+
+// // Include resources generated by data generators.
+// sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// repositories {
+//     // Put repositories for dependencies here
+//     // ForgeGradle automatically adds the Forge maven and Maven Central for you
+
+//     // If you have mod jar dependencies in ./libs, you can declare them as a repository like so:
+//     // flatDir {
+//     //     dir 'libs'
+//     // }
+//     maven {
+//         url "https://cursemaven.com"
+//     }
+
+//     maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
+//     maven { url = "https://maven.tterrag.com" } // Registrate
+//     maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
+//     maven {
+//         // location of the maven that hosts JEI files
+//         name = "Blame Jared maven"
+//         url = "https://maven.blamejared.com/"
+//     }
+//     maven {
+//         // location of a maven mirror for JEI files, as a fallback
+//         name = "ModMaven"
+//         url = "https://modmaven.dev"
+//     }
+// }
+
+
+// dependencies {
+//     // Specify the version of Minecraft to use. If this is any group other than 'net.minecraft' it is assumed
+//     // that the dep is a ForgeGradle 'patcher' dependency, and its patches will be applied.
+//     // The userdev artifact is a special name and will get all sorts of transformations applied to it.
+//     minecraft "net.neoforged:forge:${minecraft_version}-${forge_version}"
+
+//     // Real mod deobf dependency examples - these get remapped to your current mappings
+//     // compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}:api") // Adds JEI API as a compile dependency
+//     // runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}") // Adds the full JEI mod as a runtime dependency
+//     // implementation fg.deobf("com.tterrag.registrate:Registrate:MC${minecraft_version}-${registrate_version}") // Adds registrate as a dependency
+
+//     // Examples using mod jars from ./libs
+//     // implementation fg.deobf("blank:coolmod-${minecraft_version}:${coolmod_version}")
+
+//     // For more info...
+//     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
+//     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+
+//     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+//     implementation fg.deobf("curse.maven:applied-energistics-2-223794:6091401")
+
+//     implementation(fg.deobf("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false })
+//     implementation(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}"))
+//     compileOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}"))
+//     runtimeOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}"))
+//     implementation(fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}"))
+//     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+//     implementation("io.github.llamalad7:mixinextras-forge:0.4.1")
+//     compileOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"))
+//     compileOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"))
+//     // at runtime, use the full JEI jar for Forge
+//     runtimeOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}"))
+// }
+
+
+
+
+// // Example for how to get properties into the manifest for reading at runtime.
+// jar {
+//     manifest {
+//         attributes([
+//                 "Specification-Title": "${mod_id}", 
+//                 "Specification-Version": "1", // We are version 1 of ourselves
+//                 "Implementation-Title": project.name,
+//                 "Implementation-Version": project.jar.archiveVersion,
+//                 "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+//         ])
+//     }
+// }
+
+// jar.finalizedBy('reobfJar')
+
+// tasks.withType(JavaCompile).configureEach {
+//     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+// }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// // plugins {
+// //      id 'net.minecraftforge.gradle' version '6.0.24' // Changed from legacyforge
+// // }
+
+// // tasks.named('wrapper', Wrapper).configure {
+// //     // Define wrapper values here so as to not have to always do so when updating gradlew.properties.
+// //     // Switching this to Wrapper.DistributionType.ALL will download the full gradle sources that comes with
+// //     // documentation attached on cursor hover of gradle classes and methods. However, this comes with increased
+// //     // file size for Gradle. If you do switch this to ALL, run the Gradle wrapper task twice afterwards.
+// //     // (Verify by checking gradle/wrapper/gradle-wrapper.properties to see if distributionUrl now points to `-all`)
+// //     distributionType = Wrapper.DistributionType.BIN
+// // }
+
+// // // apply plugin: 'org.spongepowered.mixin'
+
+// // version = mod_version
+// // group = mod_group_id // This is your mod_group_id from gradle.properties
+
+// // // base { archivesName = mod_id } // archivesBaseName is now preferred
+// // archivesBaseName = mod_id
+
+// // java {
+// //     toolchain.languageVersion = JavaLanguageVersion.of(17)
+// // }
+
+// // repositories {
+// //     mavenLocal()
+// //     maven {
+// //         name "Modmaven"
+// //         url "https://modmaven.dev/"
+// //         content {
+// //             includeGroup("appeng")
+// //         }
+// //     }
+// //     maven {
+// //         url "https://cursemaven.com"
+// //     }
+// //     maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
+// //     maven { url = "https://maven.tterrag.com" } // Registrate
+// //     maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
+// //     // ForgeGradle adds Forge maven and Maven Central by default.
+// // }
+
+// // minecraft {
+
+// //      mappings channel: 'official', version: minecraft_version
+// //     // Automatically enable access transformers
+// //     // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg') // Uncomment if you have ATs
+
+// //     runs {
+// //         client {
+// //             workingDirectory project.file('run')
+// //             property 'forge.logging.markers', 'REGISTRIES'
+// //             property 'forge.logging.console.level', 'debug'
+// //             property 'forge.enabledGameTestNamespaces', project.mod_id
+// //             // property 'mixin.env.remapRefMap', 'true' // Uncomment if needed for Mixin debugging
+// //             // property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg" // Uncomment if needed
+
+// //             mods {
+// //                 "${mod_id}" {
+// //                     source sourceSets.main
+// //                 }
+// //             }
+// //         }
+
+// //         server {
+// //             workingDirectory project.file('run')
+// //             property 'forge.logging.markers', 'REGISTRIES'
+// //             property 'forge.logging.console.level', 'debug'
+// //             property 'forge.enabledGameTestNamespaces', project.mod_id
+// //             args '--nogui'
+// //             mods {
+// //                 "${mod_id}" {
+// //                     source sourceSets.main
+// //                 }
+// //             }
+// //         }
+
+// //         gameTestServer {
+// //             workingDirectory project.file('run')
+// //             property 'forge.logging.markers', 'REGISTRIES'
+// //             property 'forge.logging.console.level', 'debug'
+// //             property 'forge.enabledGameTestNamespaces', project.mod_id
+// //             mods {
+// //                 "${mod_id}" {
+// //                     source sourceSets.main
+// //                 }
+// //             }
+// //         }
+
+// //         data {
+// //             workingDirectory project.file('run')
+// //             property 'forge.logging.markers', 'REGISTRIES'
+// //             property 'forge.logging.console.level', 'debug'
+// //             args '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+// //             mods {
+// //                 "${mod_id}" {
+// //                     source sourceSets.main
+// //                 }
+// //             }
+// //         }
+// //     }
+// // }
+
+// // // Include resources generated by data generators.
+// // sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+
+// // dependencies {
+// //     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+// //     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+// //     // AE2: Compile against and run with it
+// //     implementation fg.deobf("curse.maven:applied-energistics-2-223794:6091401") // Ensure AE2 version is for the correct MC version string
+
+// //     // Create and friends: Only present at runtime for dev/testing, not required for users
+// //     // For mods that need deobfuscation at runtime, use runtimeOnly fg.deobf(...)
+// //     // For plain libraries, runtimeOnly(...) is fine.
+// //     // runtimeOnly fg.deobf("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+// //     // runtimeOnly fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")
+// //     // runtimeOnly fg.deobf("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
+// //     // runtimeOnly fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}") // Registrate is often a compile-time dep too for its API
+// //     // If you use Registrate API in your code, you might need:
+// //     // compileOnly fg.deobf("com.tterrag.registrate:Registrate:${registrate_version}")
+// //     // annotationProcessor "com.tterrag.registrate:Registrate:${registrate_version}" // If it has an AP
+
+// //     // runtimeOnly fg.deobf("io.github.llamalad7:mixinextras-forge:0.4.1") // Assuming MixinExtras needs deobf
+
+// //     // Example for Mixins (if you uncomment the mixin block below)
+// //     // annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+// // }
+
+// // // Optional Mixin configuration (if you use mixins)
+// // // mixin {
+// // //     add sourceSets.main, "${mod_id}.refmap.json"
+// // //     config "${mod_id}.mixins.json"
+// // // }
+
+// // // jar {
+// // //     manifest {
+// // //         attributes([
+// // //                 "Specification-Title"     : mod_id,
+// // //                 "Specification-Vendor"    : mod_authors,
+// // //                 "Specification-Version"   : "1", // Version of the specification (always 1)
+// // //                 "Implementation-Title"    : project.name,
+// // //                 "Implementation-Version"  : project.jar.archiveVersion,
+// // //                 "Implementation-Vendor"   : mod_authors,
+// // //                 "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+// // //                 // "MixinConfigs": "${mod_id}.mixins.json" // Uncomment if you use mixins
+// // //         ])
+// // //     }
+// // // }
+
+// // jar.finalizedBy('reobfJar')
+
+// // tasks.withType(JavaCompile).configureEach {
+// //     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+// // }

@@ -118,6 +118,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     @Override
     public void removeFromWorld() {
+        AEQMod.logger.info("Remove from world: {} - {}", getTeleporterId(), _state.getFrequency());
         if (getLevel().isLoaded(getBlockEntity().getBlockPos())) {
             disconnectTeleporter();
         }
@@ -365,8 +366,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         _state.setEnergyUpgrades(getInstalledUpgrades(AEItems.ENERGY_CARD));
         _state.setCooldownUpgrades(getInstalledUpgrades(AEItems.SPEED_CARD));
         _state.setRedstoneState(getHost().hasRedstone());
-        if(isCreateEnergyCell()) {
-              _state.setInternalCapacitorCharge(_state.getInternalCapacitorMax());
+        if (isCreateEnergyCell()) {
+            _state.setInternalCapacitorCharge(_state.getInternalCapacitorMax());
         }
         if (_state.isDirty()) {
             saveChanges();
@@ -374,13 +375,13 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     public void updateTeleporterConnection() {
-        this.updateTeleporterState();
-        if (_state.isOnline()) {
+        if (isGridReady() && TeleporterState.frequencyFromSingularity(getTeleporterSingularity()) != 0) {
+            _state.setFrequency(TeleporterState.frequencyFromSingularity(getTeleporterSingularity()));
             connectTeleporter();
         } else {
             disconnectTeleporter();
         }
-
+        this.updateTeleporterState();
     }
 
     public void disconnectTeleporter() {
@@ -388,7 +389,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
             return;
         }
         getTeleporterCapability().ifPresent(cap -> {
-            logger.info("Disconnect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(),
+            logger.info("---------- Disconnect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(),
                     _state.isOnline());
             cap.disconnect(_state);
         });
@@ -396,9 +397,10 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
 
     public void connectTeleporter() {
         getTeleporterCapability().ifPresent(cap -> {
-            logger.info("Connect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(),
-                    _state.isOnline());
-            if (_state.isOnline()) {
+
+            logger.info("---------- Connect teleporter: {} - {} - online: {}", _state.getId(), _state.getFrequency(),
+                    isGridReady() && TeleporterState.frequencyFromSingularity(getTeleporterSingularity()) != 0);
+            if (isGridReady() && TeleporterState.frequencyFromSingularity(getTeleporterSingularity()) != 0) {
                 _initialized = true;
                 cap.connect(_state);
             }
@@ -454,8 +456,8 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
     }
 
     private void chargeCapacitor(IGridNode gridNode, int ticksElapsed) {
-        if(isCreateEnergyCell()) {
-              _state.setInternalCapacitorCharge(_state.getInternalCapacitorMax());
+        if (isCreateEnergyCell()) {
+            _state.setInternalCapacitorCharge(_state.getInternalCapacitorMax());
             return;
         }
         var grid = gridNode.getGrid();
@@ -575,7 +577,7 @@ public class TestPart extends UpgradeablePart implements ITeleporterEntity, IGri
         return getTeleporterCapability().map(cap -> {
             var aoe = cap.calculateAreaOfEffect((ServerLevel) getLevel(), getPosition(), getSide(),
                     getTeleporterScanRange());
-            AEQMod.logger.info("Detect entities: {} - {}", getTeleporterId(), aoe);
+            // AEQMod.logger.info("Detect entities: {} - {}", getTeleporterId(), aoe);
             return getLevel().getEntities(null, aoe);
         }).orElse(List.of());
     }

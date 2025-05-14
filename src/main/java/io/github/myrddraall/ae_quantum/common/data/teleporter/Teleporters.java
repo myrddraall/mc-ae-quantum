@@ -325,12 +325,10 @@ public class Teleporters {
         var stateB = link.getStateB();
         var linkMode = link.getLinkMode();
 
-        AEQMod.logger.info("Teleporters: scan {}", linkMode);
         if (linkMode != LinkMode.NONE && stateA != null && stateB != null) {
             if (!link.hasSufficientEnergyForOperation()) {
                 return;
             }
-
             switch (linkMode) {
                 case ENTITY_ONEWAY_TO_A:
                     if (stateB.isReadyToScan() && stateA.isReadyToRecieve()) {
