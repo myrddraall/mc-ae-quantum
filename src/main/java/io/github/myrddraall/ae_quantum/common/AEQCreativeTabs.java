@@ -19,9 +19,9 @@ public class AEQCreativeTabs {
             builder -> {
                 return builder
                         .withTabsBefore(CreativeModeTabs.COMBAT)
-                        .icon(() -> AEQAEParts.TEST_PART.asItem().getDefaultInstance());
+                        .icon(() -> AEQAEParts.TELEPORTER_PAD_PART.asItem().getDefaultInstance());
             },
-            List.of(AEQAEParts.TEST_PART));
+            List.of(AEQAEParts.TELEPORTER_PAD_PART));
 
     public static void register(DeferredRegister<CreativeModeTab> tabRegistry) {
         ResourceDefinition.getDefinitions(CreateTabDefinition.class).forEach(def -> def.register(tabRegistry));

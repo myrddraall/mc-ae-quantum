@@ -134,6 +134,8 @@ public class Teleporters {
         if (link == null) {
             link = new TeleporterLink(frequency, state, null);
         } else if (link.isLinked() && link.getStateA() != state && link.getStateB() != state) {
+            AEQMod.logger.warn("Teleporters: Link already exists for frequency {}. Cannot connect {}",
+                    frequency, state);
             return LinkStatus.ERROR_FULL;
         } else if (link.getStateA() == null) {
             link = new TeleporterLink(frequency, state, link.getStateB());

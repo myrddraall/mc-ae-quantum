@@ -6,7 +6,6 @@ import java.util.function.BiConsumer;
 
 import appeng.api.config.RedstoneMode;
 import appeng.core.definitions.AEItems;
-import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.common.config.Config;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterLink.LinkMode;
 import net.minecraft.core.BlockPos;
@@ -76,6 +75,11 @@ public class TeleporterState {
         this._onLinkStatusUpdate = _onLinkStatusUpdate;
     }
 
+    public TeleporterState(long id) {
+        this();
+        this._id = id;
+    }
+    
     public TeleporterState() {
         this._id = generateNewId();
         this._frequency = 0;

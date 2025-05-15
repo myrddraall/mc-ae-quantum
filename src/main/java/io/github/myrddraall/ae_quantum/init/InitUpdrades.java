@@ -8,8 +8,8 @@ public class InitUpdrades {
     public static void initialize() {
         // String teleporterPadsGroup = GuiText.TeleporterPads.getTranslationKey();
 
-        Upgrades.add(AEItems.REDSTONE_CARD, AEQAEParts.TEST_PART, 1);
-        Upgrades.add(AEItems.SPEED_CARD, AEQAEParts.TEST_PART, 4);
-        Upgrades.add(AEItems.ENERGY_CARD, AEQAEParts.TEST_PART, 3);
+        Upgrades.add(AEItems.REDSTONE_CARD, AEQAEParts.TELEPORTER_PAD_PART, 1);
+        Upgrades.add(AEItems.SPEED_CARD, AEQAEParts.TELEPORTER_PAD_PART, 4);
+        Upgrades.add(AEItems.ENERGY_CARD, AEQAEParts.TELEPORTER_PAD_PART, 3);
     }
 }

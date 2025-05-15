@@ -14,13 +14,13 @@ import io.github.myrddraall.ae_quantum.client.gui.slots.ViewOnlySlot;
 import io.github.myrddraall.ae_quantum.common.config.AEQSettings;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.ITeleporterEntity;
 import io.github.myrddraall.ae_quantum.common.data.teleporter.TeleporterStatePacket;
-import io.github.myrddraall.ae_quantum.common.parts.TestPart;
+import io.github.myrddraall.ae_quantum.common.parts.TeleporterPadPart;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 
-public class TestPartMenu extends UpgradeableMenu<TestPart> {
+public class TestPartMenu extends UpgradeableMenu<TeleporterPadPart> {
     public static final MenuType<TestPartMenu> TYPE = MenuTypeBuilder
-            .create(TestPartMenu::new, TestPart.class)
+            .create(TestPartMenu::new, TeleporterPadPart.class)
             .build("test_part");
 
     private final ITeleporterEntity _thisSideEntity;
@@ -33,23 +33,23 @@ public class TestPartMenu extends UpgradeableMenu<TestPart> {
     private final ConfigInventory otherInventory = ConfigInventory.configTypes(3, () -> {
     });
 
-    public TestPartMenu(MenuType<TestPartMenu> menuType, int id, Inventory ip, TestPart host) {
+    public TestPartMenu(MenuType<TestPartMenu> menuType, int id, Inventory ip, TeleporterPadPart host) {
         super(menuType, id, ip, host);
         this._thisSideEntity = host;
         this.addSlot(
                 new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.QE_SINGULARITY,
-                        host.getSingularityInv(),
+                        host.getTeleporterSingularityInventory(),
                         0),
                 SlotSemantics.MACHINE_INPUT);
 
         this.addSlot(
                 new RestrictedSlot(RestrictedInputSlot.PlacableItemType.STORAGE_COMPONENT,
-                        host.getStorageInv(),
+                        host.getTeleporterModeUpgradeInventory(),
                         0),
                 SlotSemantics.STORAGE_CELL);
         this.addSlot(
                 new RestrictedSlot(RestrictedInputSlot.PlacableItemType.POWERED_TOOL,
-                        host.getEnergyInv(), 0),
+                        host.getTeleporterEnergyUpgradeInventory(), 0),
                 SlotSemantics.PROCESSING_INPUTS);
 
         var configWrapped = otherInventory.createMenuWrapper();

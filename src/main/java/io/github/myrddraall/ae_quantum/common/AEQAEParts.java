@@ -10,7 +10,7 @@ import io.github.myrddraall.ae_quantum.AEQMod;
 import io.github.myrddraall.ae_quantum.common.definitions.AE2PartDefinition;
 import io.github.myrddraall.ae_quantum.common.definitions.ItemDefinition;
 import io.github.myrddraall.ae_quantum.common.definitions.ResourceDefinition;
-import io.github.myrddraall.ae_quantum.common.parts.TestPart;
+import io.github.myrddraall.ae_quantum.common.parts.TeleporterPadPart;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 
@@ -20,12 +20,19 @@ public class AEQAEParts {
     public static void initialize() {
     }
 
-    public static final AE2PartDefinition<TestPart> TEST_PART = AE2PartDefinition.createAE2PartDefinition(
+    // public static final AE2PartDefinition<TestPart> TEST_PART = AE2PartDefinition.createAE2PartDefinition(
+    //         AEQMod.MODID,
+    //         "test_part",
+    //         "Test Part",
+    //         TestPart.class,
+    //         TestPart::new);
+
+    public static final AE2PartDefinition<TeleporterPadPart> TELEPORTER_PAD_PART = AE2PartDefinition.createAE2PartDefinition(
             AEQMod.MODID,
-            "test_part",
-            "Test Part",
-            TestPart.class,
-            TestPart::new);
+            "teleporter_pad_part",
+            "Teleporter Pad",
+            TeleporterPadPart.class,
+            TeleporterPadPart::new);
 
     @SuppressWarnings("unchecked")
     public static void register(DeferredRegister<Item> registry) {

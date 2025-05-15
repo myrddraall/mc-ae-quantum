@@ -1,6 +1,7 @@
 {
   "itemGroup.ae_quantum": "Example Mod Tab",
   "item.ae_quantum.test_part": "Example Item",
+  "item.ae_quantum.teleporter_pad_part": "Teleporter Pad",
   "gui.ae_quantum.Linked": "Linked",
   "gui.ae_quantum.PowerAmountTooltip": "%s / %s",
   "gui.ae_quantum.PowerRateTooltip": "Rate: %s",
